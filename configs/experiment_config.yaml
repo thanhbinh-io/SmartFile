@@ -1,0 +1,7 @@
+# Experiment Configuration
+experiment:
+  seed: 42
+  num_runs: 10
+  save_results: true
+  output_dir: "./experiments/results"
+  figures_dir: "./experiments/figures"

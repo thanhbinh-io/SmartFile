@@ -1,0 +1,55 @@
+# SmartFile — Nhật ký phát triển
+
+> Ghi lại tiến độ theo ngày, các quyết định kỹ thuật, vấn đề gặp phải, cách xử lý và những việc còn mở.
+>
+> **Tài liệu liên quan:** [README.md](./README.md) · [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md) · [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md).
+
+---
+
+## 15/12/2026 — Chọn môi trường và mô hình
+
+### Công việc và quyết định
+- Xác định mục tiêu học LLM qua 3 Notebook thực nghiệm và ứng dụng kiến thức vào việc sắp xếp, tìm lại tài liệu cá nhân.
+- Kiểm tra phần cứng bằng PowerShell và `nvidia-smi`:
+  - **CPU:** Intel Core i5-12450HX
+  - **RAM:** 19,71 GB
+  - **GPU:** NVIDIA RTX 2050 (4 GB VRAM)
+- Xác nhận Python `3.12.10` đã cài sẵn trên máy bằng lệnh `py -3.12 --version`. Chọn phiên bản này cho môi trường riêng của SmartFile và giữ nguyên Python `3.15.2` mặc định của hệ thống.
+- Tìm hiểu các khái niệm nền tảng để chọn LLM cục bộ (*Parameters*, *Tokenizer*, *Context Window*, *Quantization* và yêu cầu phần cứng).
+- Chọn `Qwen/Qwen2.5-0.5B-Instruct` làm mô hình tham chiếu cho cả 3 Notebook: kích thước nhỏ giúp dành thêm VRAM cho quá trình sinh văn bản và dùng thống nhất một mô hình để dễ đối chiếu kết quả.
+
+### Điều rút ra
+- Dung lượng trọng số (weights) chỉ là một phần của bộ nhớ cần thiết khi chạy mô hình (còn bộ nhớ cho ngữ cảnh/KV cache và quá trình sinh văn bản).
+- Kết quả `nvidia-smi` xác nhận trình điều khiển đã nhận GPU, nhưng khả năng thực thi trên GPU bằng PyTorch (CUDA) vẫn cần kiểm tra riêng.
+
+---
+
+## 16/12/2026 — Khởi tạo dự án và chuẩn bị thực nghiệm
+
+### Kết quả
+- Khởi tạo dự án tại `D:\Projects\SmartFile` với 9 thư mục chính (`configs/`, `data/`, `docs/`, `experiments/`, `models/`, `notebooks/`, `scripts/`, `src/`, `tests/`) và package `smartfile` trong `src/`.
+- Tạo và kích hoạt môi trường ảo `.venv`; xác nhận Python `3.12.10` và `pip 25.0.1` thuộc đúng môi trường dự án.
+- Cấu hình `.gitignore` để loại trừ môi trường ảo, dữ liệu cá nhân, mô hình AI, cơ sở dữ liệu chỉ mục và nhật ký. Đã kiểm tra nội dung bằng PowerShell (cần kiểm chứng thêm bằng Git thực tế).
+- Cài đặt `watchdog` phiên bản `7.1.1` và xác nhận `requirements.txt` ghi nhận `watchdog==7.1.1`.
+- Tạo `experiments/logs/` và viết mã theo dõi sự kiện hệ thống tệp tại `scripts/file_watcher.py` (tạm hoãn chạy thử để ưu tiên hoàn thiện cấu trúc và tài liệu dự án).
+- Khởi tạo 3 file cấu hình YAML trong `configs/` (`model_config.yaml`, `generation_config.yaml`, `experiment_config.yaml`) và kiểm tra cây thư mục mã nguồn/kiểm thử bằng `tree /F`.
+- Xác nhận 3 file Notebook đã có trong `notebooks/` (chưa chạy thực nghiệm hoặc thu thập số liệu).
+- Hoàn thiện bộ tài liệu nền tảng: [README.md](./README.md), [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md), [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md) và cập nhật nhật ký này.
+
+### Vấn đề và cách xử lý
+
+| Tình huống | Cách xử lý và kết quả |
+| :--- | :--- |
+| PowerShell báo thiếu `requirements.txt` khi đọc file | Chạy `python -m pip freeze \| Set-Content -Encoding ASCII requirements.txt`, sau đó đọc lại để xác nhận phiên bản `watchdog==7.1.1`. |
+| Đóng PowerShell khi đang làm việc | Mở lại PowerShell, chuyển về thư mục gốc dự án và kích hoạt lại `.venv`; các thư viện đã cài vẫn giữ nguyên. |
+| Khó tìm file theo dõi trong VS Code | Đối chiếu đường dẫn bằng `tree scripts /F`, mở đúng `scripts/file_watcher.py` và thêm mã nguồn. |
+
+### Điều rút ra
+- `watchdog` chỉ ghi nhận sự kiện trong thời gian chương trình đang chạy.
+- Cần loại thư mục ghi log (`logs`) khỏi phạm vi xử lý trong `file_watcher.py` để tránh vòng lặp vô hạn (việc ghi vào `activity.log` lại kích hoạt chính trình xử lý sự kiện).
+
+### Việc còn mở
+- [ ] Đọc duyệt lại các file Markdown (`README.md`, `PROJECT_CONTEXT.md`, `PROJECT_STRUCTURE.md`, `WORKLOG.md`) với thư mục dự án và giữ lại ghi chú riêng nếu cần.
+- [ ] Rà soát `.gitignore` bằng lệnh Git thực tế trước khi commit/đưa file vào Git.
+- [ ] Cài đặt PyTorch hỗ trợ CUDA, kiểm tra nhận GPU và thiết lập Jupyter cho Notebook `01_LLM_Local_Tokenization.ipynb`.
+- [ ] Kiểm thử `scripts/file_watcher.py` với đầy đủ thao tác (tạo, sửa, đổi tên, di chuyển, xóa file thử) và xác nhận thư mục `experiments/logs/` được bỏ qua đúng cách.
