@@ -1,0 +1,12 @@
+﻿Metric,Value
+Model,Qwen/Qwen2.5-0.5B-Instruct
+Total Sentence Pairs,10
+Total VI Tokens,130
+Total EN Tokens,80
+Average VI Tokens,13.0
+Average EN Tokens,8.0
+VI > EN,10
+VI < EN,0
+VI = EN,0
+Overall Difference (%),62.5
+Token Ratio VI/EN,1.625

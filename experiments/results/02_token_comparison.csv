@@ -1,0 +1,11 @@
+﻿ID,Vietnamese,English,VI Tokens,EN Tokens,Difference,Difference (%)
+1,"Xin chào, bạn có khỏe không?","Hello, how are you?",9,6,3,50.0
+2,Hôm nay là một ngày đẹp trời.,Today is a beautiful day.,10,6,4,66.67
+3,Tôi là sinh viên ngành công nghệ thông tin.,I am an information technology student.,10,7,3,42.86
+4,Tôi đang học lập trình Python.,I am learning Python programming.,7,6,1,16.67
+5,Trí tuệ nhân tạo đang thay đổi thế giới.,Artificial intelligence is changing the world.,13,8,5,62.5
+6,Mô hình ngôn ngữ lớn có thể sinh văn bản.,Large language models can generate text.,12,7,5,71.43
+7,Máy tính của tôi có một bộ xử lý đồ họa.,My computer has a graphics processing unit.,15,8,7,87.5
+8,Phát triển phần mềm cần có quy trình kiểm thử.,Software development requires a testing process.,12,7,5,71.43
+9,Hệ thống quản lý tài liệu giúp người dùng tìm kiếm thông tin.,The document management system helps users find information.,15,9,6,66.67
+10,Chúng tôi đang xây dựng một ứng dụng sử dụng trí tuệ nhân tạo để phân loại và tìm kiếm tài liệu cá nhân.,We are building an application that uses artificial intelligence to classify and search personal documents.,27,16,11,68.75

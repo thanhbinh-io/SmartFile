@@ -1,0 +1,4 @@
+﻿Question,Input Tokens,Output Tokens,Time (s),Response,Context Type,Expected,Correct
+Mã định danh của dự án SmartFile là gì?,146,21,1.315,Mã định danh của dự án SmartFile là SF-2026-NTU.,Short,SF-2026-NTU,True
+Mã định danh của dự án SmartFile là gì?,479,21,2.557,Mã định danh của dự án SmartFile là SF-2026-NTU.,Medium,SF-2026-NTU,True
+Mã định danh của dự án SmartFile là gì?,1959,21,3.666,Mã định danh của dự án SmartFile là SF-2026-NTU.,Long,SF-2026-NTU,True

@@ -1,0 +1,16 @@
+﻿Experiment,Temperature,Top-p,Output Tokens,Time (s),Response
+1,0.1,0.9,72,3.893,"1. ""Tài liệu quản lý trực tuyến: Quản lý, lưu trữ và phân tích tài liệu""
+2. ""AI giúp bạn giữ gìn lịch sử: Tạo, quản lý và phân tích lịch sử""
+3. ""Ứng dụng AI giúp bạn quản lý tài liệu: Tính toán, lưu trữ và phân tích tài liệu"""
+2,0.7,0.9,37,1.497,"1. ""Tài Liệu Đánh Giá AI""
+2. ""Trợ giúp Kinh Doanh AI""
+3. ""Sản Phẩm Môi Trường AI"""
+3,1.2,0.9,73,2.92,"1. Recall Assistant: Phần mềm lớn mang lại tất cả tài liệu sau liên quan
+2. Study Grid : Tạo môi trường hỗ trợ học tập hiệu quả
+3. Kindle of Memory: Dựa trên bất kỳ bài viết, từ trích, tiếng dịch.. Toàn bộ nghiên cứu hay lưu trữ nội dung hỗ trợ đề cập cho bạn"
+4,0.7,0.3,50,1.979,"1. ""Tài liệu An toàn: Quản lý tài liệu cá nhân""
+2. ""Sản phẩm Tự động hóa: Giải quyết vấn đề tài liệu""
+3. ""Một số công cụ quản lý tài liệu hiệu quả"""
+5,0.7,1.0,44,1.551,"1. ""Tài Liệu Đánh Giá AI""
+2. ""Trong Kiểm Tra Tài Liệu""
+3. ""Một Sách Mạng Cho Trang Web Tạo Tài Liệu"""
