@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 import sqlite3
 
+from .filters import Filters
 from .paths import checked_root, search_key, state_dir
 from .reader import Content
 from .scanner import FileInfo, ScanReport
@@ -109,22 +110,70 @@ def save(report: ScanReport, records: Iterable[tuple[FileInfo, Content]],
             raise OSError("Thư mục gốc đã thay đổi. Hủy cập nhật.")
 
 
-def matches(path_query: str, text_query: str) -> Iterator[tuple[sqlite3.Row, str | None]]:
-    # Chỉ lấy thân bài cho kết quả khớp nội dung, từng dòng một.
+def matches(path_query: str, text_query: str, filters: Filters = Filters()
+            ) -> Iterator[tuple[sqlite3.Row, str | None]]:
+    """Lọc trước khi sắp xếp và giới hạn. Chỉ tải thân bài khi cần đoạn trích."""
+    params = {"path": path_query, "text": text_query,
+              "limit": filters.limit if filters.limit is not None else -1}
+    where = ["r.active=1"]
+    for expr, key, value in (
+        ("f.size_bytes >=", "low", filters.min_bytes),
+        ("f.size_bytes <=", "high", filters.max_bytes),
+        ("f.modified_ns >=", "start", filters.start_ns),
+        ("f.modified_ns <", "stop", filters.stop_ns),
+    ):
+        if value is not None:
+            where.append(f"{expr} :{key}")
+            params[key] = value
+    if filters.extensions:
+        allowed = []
+        for i, suffix in enumerate(filters.extensions):
+            params[f"ext{i}"] = suffix
+            allowed.append(f"(length(f.name_key)>length(:ext{i}) AND "
+                           f"substr(f.name_key,-length(:ext{i}))=:ext{i})")
+        where.append("(" + " OR ".join(allowed) + ")")
+    if filters.tag_keys:
+        placeholders = []
+        for i, key in enumerate(filters.tag_keys):
+            params[f"tag{i}"] = key
+            placeholders.append(f":tag{i}")
+        params["tag_count"] = len(placeholders)
+        where.append(f"""f.id IN (
+            SELECT candidate.id FROM labels.tags t
+            JOIN labels.file_tags ft ON ft.tag_id=t.id
+            JOIN roots active ON active.path=t.root AND active.active=1
+            JOIN files candidate ON candidate.root_id=active.id
+                                AND candidate.relative_path=ft.relative_path
+            WHERE t.name_key IN ({','.join(placeholders)})
+            GROUP BY candidate.id HAVING COUNT(*)=:tag_count
+        )""")
+
+    # Chỉ dùng cột đã liệt kê. Mọi giá trị do người dùng nhập đều được bind.
+    column = {"relevance": "priority", "name": "name_key",
+              "size": "size_bytes", "modified": "modified_ns"}[filters.sort]
+    direction = "DESC" if filters.desc else "ASC"
     with connect() as db:
-        db.execute("BEGIN")  # Giữ kết quả và đoạn trích trong cùng một ảnh chụp.
-        rows = db.execute("""
+        if filters.tag_keys:
+            labels = state_dir() / "tags.sqlite3"
+            if not labels.is_file():
+                return
+            db.execute("ATTACH DATABASE ? AS labels", (str(labels),))
+        db.execute("BEGIN")
+        rows = db.execute(f"""
             WITH hits AS (
-                SELECT f.id, r.path, f.relative_path, f.path_key, f.read_state,
-                       CASE WHEN instr(f.name_key,:path)>0 THEN 0
+                SELECT f.id, r.path, f.relative_path, f.path_key, f.name_key,
+                       f.read_state, f.size_bytes, f.modified_ns,
+                       CASE WHEN :text='' THEN 3
+                            WHEN instr(f.name_key,:path)>0 THEN 0
                             WHEN instr(f.path_key,:path)>0 THEN 1 ELSE 2 END AS priority,
-                       instr(f.body_key,:text) AS position
+                       CASE WHEN :text<>'' THEN instr(f.body_key,:text) ELSE 0 END AS position
                 FROM files f JOIN roots r ON f.root_id=r.id
-                WHERE r.active=1
+                WHERE {' AND '.join(where)}
             )
-            SELECT * FROM hits WHERE priority<2 OR position>0
-            ORDER BY priority, path_key, relative_path
-        """, {"path": path_query, "text": text_query})
+            SELECT * FROM hits WHERE priority<>2 OR position>0
+            ORDER BY {column} {direction}, path_key, relative_path
+            LIMIT :limit
+        """, params)
         for row in rows:
             body = None
             if row["position"]:
