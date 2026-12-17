@@ -1,14 +1,26 @@
+from collections.abc import Iterator
 from pathlib import Path
 
 from . import opener, repository
-from .scanner import ScanReport, scan
+from .reader import Content, read_content
+from .scanner import FileInfo, ScanReport, scan
 from .search import find as find
+
+
+def _records(report: ScanReport) -> Iterator[tuple[FileInfo, Content]]:
+    for item in report.files:
+        try:
+            content = read_content(report.root, item)
+        except (OSError, ValueError) as exc:
+            report.errors[item.relative] = str(exc)
+            content = Content("error")
+        yield item, content
 
 
 def index(folder: Path, *, preview: bool = False) -> ScanReport:
     report = scan(folder)
     if not preview:
-        repository.save(report)
+        repository.save(report, _records(report))
     return report
 
 
