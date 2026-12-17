@@ -1,11 +1,13 @@
-"""Chỉ mục metadata SQLite cho Sprint 1."""
+"""Chỉ mục SQLite cục bộ cho tên, đường dẫn và văn bản UTF-8."""
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 import sqlite3
 
 from .paths import checked_root, search_key, state_dir
-from .scanner import ScanReport
+from .reader import Content
+from .scanner import FileInfo, ScanReport
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS roots (
@@ -53,7 +55,7 @@ def connect(*, create=False):
         db.close()
 
 
-def save(report: ScanReport) -> None:
+def save(report: ScanReport, records: Iterable[tuple[FileInfo, Content]]) -> None:
     root = str(report.root)
     with connect(create=True) as db:
         db.execute("UPDATE roots SET active=0 WHERE active=1")
@@ -63,19 +65,26 @@ def save(report: ScanReport) -> None:
         previous = {row[0] for row in db.execute(
             "SELECT relative_path FROM files WHERE root_id=?", (rid,)
         )}
-        for item in report.files:
+        for item, content in records:
             previous.discard(item.relative)
             db.execute("""
-                INSERT INTO files(root_id,relative_path,name_key,path_key,size_bytes,modified_ns)
-                VALUES (?,?,?,?,?,?)
+                INSERT INTO files(root_id,relative_path,name_key,path_key,size_bytes,modified_ns,
+                                  read_state,body,body_key)
+                VALUES (?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(root_id,relative_path) DO UPDATE SET
-                size_bytes=excluded.size_bytes, modified_ns=excluded.modified_ns
+                size_bytes=excluded.size_bytes, modified_ns=excluded.modified_ns,
+                read_state=excluded.read_state, body=excluded.body, body_key=excluded.body_key
             """, (rid, item.relative, search_key(PurePosixPath(item.relative).name),
-                  search_key(item.relative), item.size, item.modified_ns))
+                  search_key(item.relative), item.size, item.modified_ns,
+                  content.state, content.body, content.key))
 
         # Giữ đường dẫn cũ nếu lần quét này không kiểm tra được nhánh đó.
         for rel in previous:
-            if any(rel == p or rel.startswith(p + "/") for p in report.errors):
+            if (rel in report.errors or
+                    any(p.as_posix() in report.errors for p in PurePosixPath(rel).parents)):
+                # Không trả về đoạn trích cũ nếu không thể kiểm tra lại tệp.
+                db.execute("""UPDATE files SET read_state='error', body=NULL, body_key=NULL
+                              WHERE root_id=? AND relative_path=?""", (rid, rel))
                 continue
             db.execute("DELETE FROM files WHERE root_id=? AND relative_path=?", (rid, rel))
         if not report.errors:
@@ -85,14 +94,26 @@ def save(report: ScanReport) -> None:
             raise OSError("Thư mục gốc đã thay đổi. Hủy cập nhật.")
 
 
-def matches(key: str):
+def matches(path_query: str, text_query: str) -> Iterator[tuple[sqlite3.Row, str | None]]:
+    # Chỉ lấy thân bài cho kết quả khớp nội dung, từng dòng một.
     with connect() as db:
-        return db.execute("""
-            SELECT f.id, r.path, f.relative_path, instr(f.name_key,:q)>0 AS by_name
-            FROM files f JOIN roots r ON f.root_id=r.id
-            WHERE r.active=1 AND instr(f.path_key,:q)>0
-            ORDER BY by_name DESC, f.path_key, f.relative_path
-        """, {"q": key}).fetchall()
+        rows = db.execute("""
+            WITH hits AS (
+                SELECT f.id, r.path, f.relative_path, f.path_key, f.read_state,
+                       CASE WHEN instr(f.name_key,:path)>0 THEN 0
+                            WHEN instr(f.path_key,:path)>0 THEN 1 ELSE 2 END AS priority,
+                       instr(f.body_key,:text) AS position
+                FROM files f JOIN roots r ON f.root_id=r.id
+                WHERE r.active=1
+            )
+            SELECT * FROM hits WHERE priority<2 OR position>0
+            ORDER BY priority, path_key, relative_path
+        """, {"path": path_query, "text": text_query})
+        for row in rows:
+            body = None
+            if row["position"]:
+                body = db.execute("SELECT body FROM files WHERE id=?", (row["id"],)).fetchone()[0]
+            yield row, body
 
 
 def lookup(file_id: int) -> tuple[Path, str]:

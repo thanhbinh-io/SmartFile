@@ -11,10 +11,10 @@ from smartfile import service
 def main() -> int:
     parser = argparse.ArgumentParser(description="SmartFile | Chỉ mục tài liệu cục bộ")
     commands = parser.add_subparsers(dest="cmd", required=True)
-    scan = commands.add_parser("scan", help="Quét thư mục và cập nhật chỉ mục")
+    scan = commands.add_parser("scan", help="Lưu tên, đường dẫn và nội dung TXT, Markdown vào SQLite")
     scan.add_argument("folder", type=Path, metavar="FOLDER")
     scan.add_argument("--preview", action="store_true", help="Chỉ liệt kê, không ghi SQLite")
-    search = commands.add_parser("search", help="Tìm theo tên hoặc đường dẫn tương đối")
+    search = commands.add_parser("search", help="Tìm trong tên, đường dẫn và nội dung TXT, Markdown")
     search.add_argument("query", metavar="QUERY")
     op = commands.add_parser("open", help="Mở bằng mã lấy từ kết quả search trên Windows")
     op.add_argument("id", type=int, metavar="ID")
@@ -38,8 +38,12 @@ def main() -> int:
             hits = service.find(args.query)
             print(f"Kết quả: {len(hits)}")
             for hit in hits:
-                kind = "Tên" if hit.by_name else "Đường dẫn"
+                kind = {"name": "Tên", "path": "Đường dẫn", "content": "Nội dung"}[hit.kind]
                 print(f"[{hit.id}] {kind} | {hit.path}")
+                if hit.snippet:
+                    print(f"    {hit.snippet}")
+                if hit.read_error:
+                    print("    Chưa đọc được nội dung. Kiểm tra tệp và quét lại.")
         else:
             print(service.open_hit(args.id, folder=args.folder))
     except (OSError, ValueError, sqlite3.Error, RuntimeError) as exc:
