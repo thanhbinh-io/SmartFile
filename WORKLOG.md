@@ -53,3 +53,10 @@
 - [ ] Rà soát `.gitignore` bằng lệnh Git thực tế trước khi commit/đưa file vào Git.
 - [ ] Cài đặt PyTorch hỗ trợ CUDA, kiểm tra nhận GPU và thiết lập Jupyter cho Notebook `01_LLM_Local_Tokenization.ipynb`.
 - [ ] Kiểm thử `scripts/file_watcher.py` với đầy đủ thao tác (tạo, sửa, đổi tên, di chuyển, xóa file thử) và xác nhận thư mục `experiments/logs/` được bỏ qua đúng cách.
+
+## 17/12/2026 — Chuẩn bị SmartFile v0.1.0
+
+- Đối chiếu lịch sử Git. PR #3 bổ sung quét, tìm và mở tệp. PR #4 bổ sung tìm trong nội dung. PR #5 đồng bộ chỉ mục theo sự kiện, đã hợp nhất vào main tại `d3a2391`.
+- Chạy 34 ca trên Windows trong 8,664 giây. 33 đạt, 1 bỏ qua, 0 thất bại và 0 lỗi. Bộ kiểm thử ghi nhận Observer thật hoạt động.
+- Windows từ chối tạo liên kết tượng trưng với mã 1314. Cần kiểm tra lại ca liên kết trên môi trường Windows hỗ trợ thao tác này.
+- Cập nhật hướng dẫn chạy CLI, phạm vi phiên bản và [báo cáo kiểm thử](docs/reports/RELEASE_v0.1.0.md).
