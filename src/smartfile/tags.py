@@ -118,9 +118,13 @@ def list_tags():
         return [tuple(r) for r in rows]
 
 
+def label_keys(names):
+    return sorted({_label(name)[1] for name in names})
+
+
 def find(names):
     """Tìm các tệp mang đủ mọi nhãn đã chọn trong gốc hiện tại."""
-    keys = sorted({_label(name)[1] for name in names})
+    keys = label_keys(names)
     if not keys:
         raise ValueError("Cần ít nhất một nhãn.")
     marks = ",".join("?" for _ in keys)

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import repository
+from . import filters, repository
 from .paths import search_key
 from .reader import text_key
 
@@ -13,6 +13,8 @@ class SearchHit:
     kind: str
     snippet: str | None
     read_error: bool
+    size_bytes: int | None = None
+    modified_ns: int | None = None
 
     @property
     def by_name(self) -> bool:
@@ -35,19 +37,21 @@ def _snippet(body: str, offset: int, length: int, radius: int = 52) -> str:
     return ("…" if left else "") + visible.strip() + ("…" if right < len(body) else "")
 
 
-def find(query: str) -> list[SearchHit]:
+def find(query: str = "", **options) -> list[SearchHit]:
+    selection = filters.build(**options)
     query = query.strip()
-    if not query:
-        raise ValueError("Nhập từ khóa cần tìm.")
+    if not query and not selection.constrained:
+        raise ValueError("Nhập từ khóa hoặc chọn ít nhất một bộ lọc.")
     key = text_key(query)
-    kinds = ("name", "path", "content")
+    kinds = ("name", "path", "content", "filter")
     results = []
-    for row, body in repository.matches(search_key(query), key):
+    for row, body in repository.matches(search_key(query), key, selection):
         snippet = None
         if body is not None:
             snippet = _snippet(body, row["position"] - 1, len(key))
         results.append(SearchHit(
             row["id"], Path(row["path"]) / row["relative_path"],
-            kinds[row["priority"]], snippet, row["read_state"] == "error"
+            kinds[row["priority"]], snippet, row["read_state"] == "error",
+            row["size_bytes"], row["modified_ns"]
         ))
     return results

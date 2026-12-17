@@ -1,5 +1,6 @@
 """Chạy từ thư mục dự án bằng python scripts/smartfile_cli.py --help."""
 import argparse
+from datetime import datetime
 from pathlib import Path
 import sqlite3
 import sys
@@ -15,7 +16,17 @@ def main() -> int:
     scan.add_argument("folder", type=Path, metavar="FOLDER")
     scan.add_argument("--preview", action="store_true", help="Chỉ liệt kê, không ghi SQLite")
     search = commands.add_parser("search", help="Tìm trong tên, đường dẫn và nội dung TXT, Markdown, PDF, DOCX")
-    search.add_argument("query", metavar="QUERY")
+    search.add_argument("query", nargs="?", default="", metavar="QUERY", help="Từ khóa tùy chọn khi đã có bộ lọc")
+    search.add_argument("--ext", action="append", default=[], help="Đuôi tệp, lặp để chọn nhiều loại (HOẶC)")
+    search.add_argument("--tag", action="append", default=[], help="Nhãn, lặp để yêu cầu đủ các nhãn (VÀ)")
+    search.add_argument("--min-size", help="Tối thiểu, ví dụ 512, 10KB hoặc 1MiB")
+    search.add_argument("--max-size", help="Tối đa, ví dụ 5MB")
+    search.add_argument("--from-date", help="Sửa từ đầu ngày YYYY-MM-DD theo giờ máy")
+    search.add_argument("--to-date", help="Sửa đến hết ngày YYYY-MM-DD theo giờ máy")
+    search.add_argument("--sort", choices=("relevance", "name", "size", "modified"), default="relevance")
+    search.add_argument("--desc", action="store_true", help="Sắp xếp giảm dần")
+    search.add_argument("--limit", type=int, help="Số kết quả tối đa")
+    search.add_argument("--details", action="store_true", help="Hiện dung lượng và ngày sửa")
     op = commands.add_parser("open", help="Mở bằng mã lấy từ kết quả search trên Windows")
     op.add_argument("id", type=int, metavar="ID")
     op.add_argument("--folder", action="store_true", help="Mở thư mục chứa tệp")
@@ -55,11 +66,21 @@ def main() -> int:
                 print(f"{item} — {error}", file=sys.stderr)
             return 1 if report.errors else 0
         if args.cmd == "search":
-            hits = service.find(args.query)
+            hits = service.find(args.query, ext=args.ext, tag=args.tag,
+                                min_size=args.min_size, max_size=args.max_size,
+                                from_date=args.from_date, to_date=args.to_date,
+                                sort=args.sort, desc=args.desc, limit=args.limit)
             print(f"Kết quả: {len(hits)}")
             for hit in hits:
-                kind = {"name": "Tên", "path": "Đường dẫn", "content": "Nội dung"}[hit.kind]
+                kind = {"name": "Tên", "path": "Đường dẫn", "content": "Nội dung", "filter": "Bộ lọc"}[hit.kind]
                 print(f"[{hit.id}] {kind} | {hit.path}")
+                if args.details:
+                    size = f"{hit.size_bytes} B" if hit.size_bytes is not None else "?"
+                    try:
+                        date = datetime.fromtimestamp(hit.modified_ns // 10**9).isoformat(" ")
+                    except (OSError, TypeError, OverflowError, ValueError):
+                        date = "?"
+                    print(f"    {size} | Sửa lần cuối: {date}")
                 if hit.snippet:
                     print(f"    {hit.snippet}")
                 if hit.read_error:
