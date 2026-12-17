@@ -5,7 +5,7 @@ import sqlite3
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from smartfile import service
+from smartfile import service, tag_cli
 
 
 def main() -> int:
@@ -21,8 +21,12 @@ def main() -> int:
     op.add_argument("--folder", action="store_true", help="Mở thư mục chứa tệp")
     watch = commands.add_parser("watch", help="Theo dõi một thư mục và cập nhật SQLite")
     watch.add_argument("folder", type=Path, metavar="FOLDER")
+    tag_cli.configure(commands)
     args = parser.parse_args()
     try:
+        if args.cmd == "tag":
+            tag_cli.run(args)
+            return 0
         if args.cmd == "watch":
             try:
                 from smartfile.watcher import watch_folder
