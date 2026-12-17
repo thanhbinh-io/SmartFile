@@ -19,8 +19,22 @@ def main() -> int:
     op = commands.add_parser("open", help="Mở bằng mã lấy từ kết quả search trên Windows")
     op.add_argument("id", type=int, metavar="ID")
     op.add_argument("--folder", action="store_true", help="Mở thư mục chứa tệp")
+    watch = commands.add_parser("watch", help="Theo dõi một thư mục và cập nhật SQLite")
+    watch.add_argument("folder", type=Path, metavar="FOLDER")
     args = parser.parse_args()
     try:
+        if args.cmd == "watch":
+            try:
+                from smartfile.watcher import watch_folder
+            except ModuleNotFoundError as exc:
+                if exc.name != "watchdog":
+                    raise
+                parser.error("Cài thư viện bằng python -m pip install watchdog==7.1.1")
+            try:
+                watch_folder(args.folder)
+            except KeyboardInterrupt:
+                print("\nĐã dừng theo dõi.")
+            return 0
         if args.cmd == "scan":
             report = service.index(args.folder, preview=args.preview)
             print("Thư mục:", report.root)

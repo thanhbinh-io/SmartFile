@@ -55,16 +55,26 @@ def connect(*, create=False):
         db.close()
 
 
-def save(report: ScanReport, records: Iterable[tuple[FileInfo, Content]]) -> None:
+def save(report: ScanReport, records: Iterable[tuple[FileInfo, Content]],
+         *, touched: set[str] | None = None) -> None:
+    """Quét toàn bộ nếu touched là None, ngược lại chỉ đối chiếu các đường dẫn đã nhận."""
     root = str(report.root)
-    with connect(create=True) as db:
-        db.execute("UPDATE roots SET active=0 WHERE active=1")
-        db.execute("""INSERT INTO roots(path,active) VALUES(?,1)
-                      ON CONFLICT(path) DO UPDATE SET active=1""", (root,))
-        rid = db.execute("SELECT id FROM roots WHERE active=1").fetchone()[0]
-        previous = {row[0] for row in db.execute(
-            "SELECT relative_path FROM files WHERE root_id=?", (rid,)
-        )}
+    with connect(create=touched is None) as db:
+        db.execute("BEGIN IMMEDIATE")
+        if touched is None:
+            db.execute("UPDATE roots SET active=0 WHERE active=1")
+            db.execute("""INSERT INTO roots(path,active) VALUES(?,1)
+                          ON CONFLICT(path) DO UPDATE SET active=1""", (root,))
+        active = db.execute("SELECT id FROM roots WHERE active=1 AND path=?", (root,)).fetchone()
+        if active is None:
+            raise RuntimeError("Thư mục đang chọn đã đổi. Hãy khởi động lại watch.")
+        rid = active[0]
+        if touched is None:
+            previous = {row[0] for row in db.execute(
+                "SELECT relative_path FROM files WHERE root_id=?", (rid,)
+            )}
+        else:
+            previous = touched.copy()
         for item, content in records:
             previous.discard(item.relative)
             db.execute("""
@@ -87,7 +97,12 @@ def save(report: ScanReport, records: Iterable[tuple[FileInfo, Content]]) -> Non
                               WHERE root_id=? AND relative_path=?""", (rid, rel))
                 continue
             db.execute("DELETE FROM files WHERE root_id=? AND relative_path=?", (rid, rel))
-        if not report.errors:
+            if touched is not None:
+                # Windows có thể báo thư mục đã xóa dưới dạng FileDeletedEvent.
+                prefix = rel + "/"
+                db.execute("""DELETE FROM files WHERE root_id=?
+                              AND substr(relative_path,1,?)=?""", (rid, len(prefix), prefix))
+        if touched is None and not report.errors:
             db.execute("UPDATE roots SET last_complete_scan=? WHERE id=?",
                        (datetime.now(timezone.utc).isoformat(), rid))
         if checked_root(report.root) != report.root:
@@ -97,6 +112,7 @@ def save(report: ScanReport, records: Iterable[tuple[FileInfo, Content]]) -> Non
 def matches(path_query: str, text_query: str) -> Iterator[tuple[sqlite3.Row, str | None]]:
     # Chỉ lấy thân bài cho kết quả khớp nội dung, từng dòng một.
     with connect() as db:
+        db.execute("BEGIN")  # Giữ kết quả và đoạn trích trong cùng một ảnh chụp.
         rows = db.execute("""
             WITH hits AS (
                 SELECT f.id, r.path, f.relative_path, f.path_key, f.read_state,
