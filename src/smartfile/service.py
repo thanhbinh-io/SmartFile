@@ -2,6 +2,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from . import opener, repository
+from .documents import MetadataOnly
 from .reader import Content, read_content
 from .scanner import FileInfo, ScanReport, scan
 from .search import find as find
@@ -11,6 +12,11 @@ def _records(report: ScanReport) -> Iterator[tuple[FileInfo, Content]]:
     for item in report.files:
         try:
             content = read_content(report.root, item)
+            if content.notice:
+                report.notices[item.relative] = content.notice
+        except MetadataOnly as exc:
+            report.notices[item.relative] = str(exc)
+            content = Content("metadata")
         except (OSError, ValueError) as exc:
             report.errors[item.relative] = str(exc)
             content = Content("error")

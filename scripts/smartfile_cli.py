@@ -11,10 +11,10 @@ from smartfile import service
 def main() -> int:
     parser = argparse.ArgumentParser(description="SmartFile | Chỉ mục tài liệu cục bộ")
     commands = parser.add_subparsers(dest="cmd", required=True)
-    scan = commands.add_parser("scan", help="Lưu tên, đường dẫn và nội dung TXT, Markdown vào SQLite")
+    scan = commands.add_parser("scan", help="Lưu tên, đường dẫn và nội dung TXT, Markdown, PDF, DOCX vào SQLite")
     scan.add_argument("folder", type=Path, metavar="FOLDER")
     scan.add_argument("--preview", action="store_true", help="Chỉ liệt kê, không ghi SQLite")
-    search = commands.add_parser("search", help="Tìm trong tên, đường dẫn và nội dung TXT, Markdown")
+    search = commands.add_parser("search", help="Tìm trong tên, đường dẫn và nội dung TXT, Markdown, PDF, DOCX")
     search.add_argument("query", metavar="QUERY")
     op = commands.add_parser("open", help="Mở bằng mã lấy từ kết quả search trên Windows")
     op.add_argument("id", type=int, metavar="ID")
@@ -45,6 +45,8 @@ def main() -> int:
             else:
                 print("Đã cập nhật chỉ mục cục bộ.")
             print(f"Tệp: {len(report.files)} | Bỏ qua: {report.skipped} | Lỗi: {len(report.errors)}")
+            for item, notice in report.notices.items():
+                print(f"Lưu ý | {item} — {notice}", file=sys.stderr)
             for item, error in report.errors.items():
                 print(f"{item} — {error}", file=sys.stderr)
             return 1 if report.errors else 0
