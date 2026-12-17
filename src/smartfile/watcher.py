@@ -107,7 +107,7 @@ def _monitor(root, stop, notify, delay, retry):
     try:
         # Lắng nghe trước khi quét để không bỏ sót thay đổi lúc khởi động.
         report = sync(root, None)
-        notify(f"Đang theo dõi {root} | Tệp: {len(report.files)} | Lỗi: {len(report.errors)}")
+        notify(f"Đang theo dõi {root} | Tệp: {len(report.files)} | Lỗi: {len(report.errors)} | Lưu ý: {len(report.notices)}")
         retry_at = monotonic() + retry if report.errors else None
         while not stop.is_set():
             pending = changes.ready.wait(0.5)
@@ -129,7 +129,7 @@ def _monitor(root, stop, notify, delay, retry):
             if report.errors and retry_at is None:
                 retry_at = monotonic() + retry
             label = "Quét lại" if names is None else f"Đồng bộ {len(names)} đường dẫn"
-            notify(f"{label} | Lỗi: {len(report.errors)}")
+            notify(f"{label} | Lỗi: {len(report.errors)} | Lưu ý: {len(report.notices)}")
     finally:
         observer.stop()
         observer.join()

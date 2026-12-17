@@ -20,6 +20,7 @@ class ScanReport:
     files: list[FileInfo] = field(default_factory=list)
     errors: dict[str, str] = field(default_factory=dict)
     skipped: int = 0
+    notices: dict[str, str] = field(default_factory=dict)
 
 
 def scan(folder: Path) -> ScanReport:
