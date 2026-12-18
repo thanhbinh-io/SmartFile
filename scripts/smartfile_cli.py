@@ -6,7 +6,7 @@ import sqlite3
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from smartfile import service, tag_cli
+from smartfile import service, tag_cli, vector_cli
 
 
 def main() -> int:
@@ -33,8 +33,12 @@ def main() -> int:
     watch = commands.add_parser("watch", help="Theo dõi một thư mục và cập nhật SQLite")
     watch.add_argument("folder", type=Path, metavar="FOLDER")
     tag_cli.configure(commands)
+    vector_cli.configure(commands)
     args = parser.parse_args()
     try:
+        if args.cmd == "vector":
+            vector_cli.run(args)
+            return 0
         if args.cmd == "tag":
             tag_cli.run(args)
             return 0
