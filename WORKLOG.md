@@ -67,3 +67,10 @@
 - Sprint 5 tách nhãn người dùng khỏi chỉ mục có thể tái tạo. Hai tệp cùng nhãn FPT, riêng báo cáo có nhãn Tuần 3.
 - Sprint 6 kết hợp tìm kiếm với bộ lọc. Từ khóa “phản hồi”, định dạng PDF và nhãn FPT trả đúng BaoCao.pdf trên bộ mẫu đã gắn nhãn.
 - Linux đạt 67/67 ca. Windows trả về `OK (skipped=1)`. [Báo cáo kiểm thử](docs/reports/RELEASE_v0.2.0.md).
+
+## 18/12/2026 — Chuẩn bị SmartFile v0.3.0
+
+- Sprint 7 dùng E5 cho sáu đoạn mẫu. Câu hỏi về rút kinh nghiệm không khớp nguyên cụm nhưng đưa Sprint Retrospective lên đầu.
+- Sprint 8 tạo hai vector cho cặp PDF và DOCX. Chạy lại trên Windows tạo 0 vector mới, dùng lại cả 2.
+- Sprint 9 so sánh thứ hạng. Câu hỏi về buổi trình diễn đưa BienBan.docx lên đầu khi chỉ dùng cosine. Tìm kết hợp đưa BaoCao.pdf lên đầu. Lọc PDF và FPT trả về đúng một tệp.
+- Windows chạy 94 ca trong 19,249 giây, 93 đạt và 1 bỏ qua. Linux đạt 94/94. [Báo cáo và cách kiểm tra lại](docs/reports/RELEASE_v0.3.0.md).

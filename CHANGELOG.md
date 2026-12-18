@@ -1,5 +1,17 @@
 # SmartFile — Lịch sử thay đổi
 
+## [0.3.0]
+
+### Bổ sung
+
+- Tìm theo nghĩa bằng E5 đa ngôn ngữ. Lệnh `semantic` trả về đoạn khớp nhất của mỗi tệp và đường dẫn tới bản gốc.
+- Kết hợp cosine và mức khớp từ bằng `--hybrid`. Giới hạn số tệp, đặt ngưỡng điểm hoặc lọc theo định dạng và nhãn.
+- Thêm `vector build`, `vector status` và `vector show`. SQLite lưu vector theo đoạn. Các đoạn cũ bị ẩn khi chỉ mục ghi nhận nội dung đổi.
+
+### Nâng cấp từ 0.2.0
+
+Giữ lại chỉ mục và nhãn. Cài các thư viện embedding còn thiếu, tải E5 một lần rồi chạy `vector build`. Sau mỗi đợt thay đổi tệp, cập nhật chỉ mục bằng scan hoặc watch trước khi chạy lại build. Xem [hướng dẫn](README.md) và [kết quả kiểm thử](docs/reports/RELEASE_v0.3.0.md).
+
 ## [0.2.0]
 
 ### Bổ sung
