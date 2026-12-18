@@ -45,11 +45,19 @@ def _query_vector(query, device):
 
 
 def find(query, *, top_k=5, hybrid=False, ext=(), tag=(), device="auto", min_score=None):
+    if not isinstance(top_k, int) or top_k < 1:
+        raise ValueError("--top-k phải là số nguyên dương.")
+    result = ranked(query, hybrid=hybrid, ext=ext, tag=tag, device=device,
+                    min_score=min_score, one_per_file=True)
+    return Results(result.root, result.pending, result.hits[:top_k])
+
+
+def ranked(query, *, hybrid=False, ext=(), tag=(), device="auto", min_score=None,
+           one_per_file=False):
+    """Cho phép RAG lấy nhiều đoạn mà vẫn giữ hành vi cũ của lệnh semantic."""
     query = query.strip()
     if not query:
         raise ValueError("Hãy nhập câu hỏi hoặc từ khóa.")
-    if not isinstance(top_k, int) or top_k < 1:
-        raise ValueError("--top-k phải là số nguyên dương.")
     if min_score is not None and not -1 <= min_score <= 1:
         raise ValueError("--min-score phải nằm trong khoảng từ -1 đến 1.")
     selection = filters.build(ext=ext, tag=tag)
@@ -81,11 +89,12 @@ def find(query, *, top_k=5, hybrid=False, ext=(), tag=(), device="auto", min_sco
         score = 0.8 * cosine + 0.2 * lexical if words else cosine
         if min_score is not None and score < min_score:
             continue
-        old = best.get(file_id)
+        key = file_id if one_per_file else (file_id, ordinal)
+        old = best.get(key)
         if old is None or (score, cosine) > (old.score, old.cosine):
-            best[file_id] = Hit(file_id, path, ordinal, text, cosine, lexical, score)
+            best[key] = Hit(file_id, path, ordinal, text, cosine, lexical, score)
 
     if vector_store.status()[0] != root:
         raise RuntimeError("Thư mục đang chọn đã đổi. Hãy tìm lại.")
-    hits = sorted(best.values(), key=lambda h: (-h.score, -h.cosine, str(h.path).casefold(), h.id))
-    return Results(root, pending, hits[:top_k])
+    hits = sorted(best.values(), key=lambda h: (-h.score, -h.cosine, str(h.path).casefold(), h.id, h.ordinal))
+    return Results(root, pending, hits)
