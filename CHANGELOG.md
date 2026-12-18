@@ -1,5 +1,17 @@
 # SmartFile — Lịch sử thay đổi
 
+## [0.4.0]
+
+### Bổ sung
+
+- Chạy Qwen cục bộ cho từng câu hỏi hoặc phiên hội thoại ngắn. Hỗ trợ CPU, CUDA và bộ nhớ đệm từ Notebook 01.
+- Tóm tắt theo mã tệp. Trình bày đoạn trích và tùy chọn xem thêm bản nháp Qwen với `--rewrite`.
+- Phân loại, đề xuất nhãn có đoạn trích và dùng lại nhãn đã có. Lệnh `classify` chỉ ghi khi người dùng thêm `--apply`, chọn nhãn và xác nhận.
+
+### Nâng cấp từ 0.3.0
+
+Giữ chỉ mục, vector và nhãn hiện tại. Dùng `llm status` để kiểm tra Qwen trước khi tải. Bản nháp có thể thêm thông tin ngoài tài liệu. Chat chưa truy hồi tài liệu để trả lời có dẫn nguồn. Xem [hướng dẫn](README.md) và [báo cáo kiểm thử](docs/reports/RELEASE_v0.4.0.md).
+
 ## [0.3.0]
 
 ### Bổ sung

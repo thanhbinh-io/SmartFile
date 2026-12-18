@@ -75,26 +75,31 @@ Ba Notebook đã được khởi tạo sẵn trong `notebooks/` (kèm cấu hìn
 ---
 > **Lưu ý riêng tư:** Trước khi chia sẻ mã nguồn hoặc tài liệu dự án, hãy kiểm tra kỹ tên file trong nhật ký, ảnh chụp màn hình và đầu ra (output) của Notebook để tránh lộ thông tin cá nhân hoặc nội bộ.
 
-## SmartFile v0.3.0 · Hướng dẫn nhanh
+## SmartFile v0.4.0 · Hướng dẫn nhanh
 
-SmartFile tìm tài liệu trên Windows và hiển thị đoạn liên quan cùng đường dẫn đến bản gốc. Chọn cách tìm tùy theo điều bạn còn nhớ.
+SmartFile giúp bạn tìm tài liệu, xem các đoạn quan trọng và duyệt nhãn đề xuất trên Windows. Tệp gốc nằm tại vị trí bạn đã chọn. Chat chạy cục bộ và chỉ nhận nội dung bạn nhập trong phiên.
 
-| Bạn nhớ gì? | Lệnh nên dùng |
+**Nâng cấp từ v0.3.0.** Giữ lại môi trường Python, chỉ mục, nhãn và vector E5. Dùng `llm status` để kiểm tra bộ nhớ đệm Qwen của Notebook 01. Các lệnh tóm tắt và phân loại dùng mã tệp từ chỉ mục hiện tại, không cần tạo lại vector.
+
+| Nhu cầu | Lệnh trong CLI |
 |---|---|
 | Tên, đường dẫn hoặc cụm từ chính xác | `search "phản hồi"` |
 | Ý chính, có thể diễn đạt bằng từ khác | `semantic "nhóm thu thập ý kiến bằng cách nào?"` |
 | Ý chính và một vài từ đặc trưng | `semantic "ý kiến sau buổi trình diễn" --hybrid` |
+| Đọc nhanh một tệp | `summarize ID` |
+| Xem gợi ý nhãn | `classify ID` |
+| Hỏi Qwen bằng nội dung tự nhập | `llm chat` |
 
 ### Môi trường trên Windows
 
-Chạy PowerShell tại thư mục gốc dự án. Nếu môi trường Sprint 7–9 vẫn hoạt động, chỉ cần đặt biến `$python` rồi chuyển sang phần tạo chỉ mục.
+Chạy PowerShell tại thư mục gốc dự án. Nếu môi trường của bạn đã chạy được Sprint 10–12, đặt biến `$python` và bỏ qua các lệnh cài đặt.
 
 ```powershell
 if (-not (Test-Path .\.venv\Scripts\python.exe)) { py -3.12 -m venv .venv }
 $python = ".\.venv\Scripts\python.exe"
 ```
 
-Với môi trường mới, cài bộ đọc và theo dõi tệp. Dòng cuối dành cho tìm kiếm ngữ nghĩa trên CPU. Nếu đã có PyTorch hỗ trợ CUDA, giữ bản đó và chỉ cài các thư viện còn thiếu.
+Với môi trường mới, cài bộ đọc và theo dõi tệp. Dòng cuối cài PyTorch cho CPU. Nếu đã có PyTorch hỗ trợ CUDA, giữ bản đó và chỉ cài các thư viện còn thiếu.
 
 ```powershell
 & $python -m pip install watchdog==7.1.1 -r requirements-documents.txt
@@ -102,15 +107,53 @@ Với môi trường mới, cài bộ đọc và theo dõi tệp. Dòng cuối d
 & $python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
 ```
 
-Nếu máy chưa có mô hình E5, cho phép tải một lần vào `models/`. Tệp mô hình và tokenizer chiếm khoảng 493 MB. Các lệnh vector và semantic dùng bộ nhớ đệm cục bộ.
+Nếu muốn tìm theo nghĩa và máy chưa có E5, tải một lần vào `models/`. Tệp mô hình và tokenizer chiếm khoảng 493 MB. Các lệnh vector và semantic dùng bộ nhớ đệm cục bộ.
 
 ```powershell
 & $python scripts/embedding_demo.py --download
 ```
 
+### Hỏi Qwen
+
+```powershell
+& $python scripts/smartfile_cli.py llm status
+```
+
+Nếu thiếu Qwen, chạy `& $python scripts/smartfile_cli.py llm download` một lần. Cần khoảng 1 GB cho mô hình và tokenizer. E5 dùng cho tìm kiếm theo nghĩa, còn Qwen dùng cho sinh văn bản. Sau khi tải xong, các lệnh có thể chạy ngoại tuyến.
+
+```powershell
+& $python scripts/smartfile_cli.py llm ask "Dự án tên là SmartFile. Tên dự án là gì?" --stats
+& $python scripts/smartfile_cli.py llm chat --stats
+```
+
+Trong chat, dùng `/clear` để bỏ lịch sử khỏi lượt tiếp theo và `/exit` để thoát. Một phiên giữ tối đa ba cặp hỏi đáp trước trong RAM. Nội dung trên màn hình và lịch sử lệnh của PowerShell có thể vẫn còn. Khi thiếu VRAM, thêm `--device cpu` vào lệnh hỏi, tóm tắt hoặc phân loại.
+
+### Tóm tắt và duyệt nhãn
+
+Nếu chưa có chỉ mục, chạy scan theo hướng dẫn bên dưới. Chọn mã từ kết quả search, chẳng hạn mã của BaoCao.pdf trong bộ mẫu. Chạy lại search nếu đổi thư mục.
+
+```powershell
+& $python scripts/smartfile_cli.py search "phản hồi"
+$fileId = Read-Host "Mã tài liệu cần phân tích"
+& $python scripts/smartfile_cli.py summarize $fileId --stats
+& $python scripts/smartfile_cli.py summarize $fileId --rewrite --stats
+& $python scripts/smartfile_cli.py classify $fileId --stats
+```
+
+Mặc định, summarize trả tối đa hai đoạn trích. Với tệp rất ngắn, chương trình có thể hiển thị trực tiếp cả phần văn bản mà không cần nạp Qwen. Tùy chọn `--rewrite` thêm bản nháp diễn đạt lại. Đối chiếu mọi chi tiết với nguồn trước khi dùng.
+
+Lệnh classify chỉ xem trước. Dùng `--rules-only` để bỏ qua Qwen. Nếu muốn gắn nhãn, chạy hai lệnh sau.
+
+```powershell
+& $python scripts/smartfile_cli.py classify $fileId --apply
+& $python scripts/smartfile_cli.py tag show $fileId
+```
+
+Nhập số của các nhãn muốn gắn, chẳng hạn `1,3`, hoặc `*` để chọn tất cả. Kiểm tra tên rồi nhập `y` để lưu. Nhấn Enter để hủy. Tệp gốc giữ nguyên. Nếu tài liệu hoặc danh sách nhãn đã đổi, chạy lại sau khi cập nhật chỉ mục.
+
 ### Tạo chỉ mục và tìm trên bộ mẫu
 
-Dừng phiên watch cũ bằng Ctrl+C trước khi đổi thư mục. Lệnh scan chọn thư mục mẫu làm phạm vi tìm kiếm. Nếu đã có chỉ mục từ v0.2.0 và muốn giữ phạm vi hiện tại, bỏ qua dòng scan và chạy vector build trực tiếp.
+Dừng phiên watch cũ bằng Ctrl+C trước khi đổi thư mục. Lệnh scan chọn thư mục mẫu làm phạm vi tìm kiếm. Nếu đã có chỉ mục và muốn giữ phạm vi hiện tại, bỏ qua dòng scan. Chỉ cần vector build cho tìm kiếm theo nghĩa khi chưa có vector hoặc vừa thay đổi nội dung.
 
 ```powershell
 & $python scripts/smartfile_cli.py scan .\tests\fixtures\sprint4
@@ -148,7 +191,7 @@ Lặp `--ext` để chọn nhiều định dạng, lặp `--tag` để yêu cầ
 
 - `%LOCALAPPDATA%\SmartFile\index.sqlite3` lưu đường dẫn, toàn văn đọc được và vector. `tags.sqlite3` lưu nhãn thủ công. Đổi phạm vi vẫn giữ dữ liệu cũ. Dừng ứng dụng trước khi sao lưu hai tệp này.
 - Hỗ trợ TXT, Markdown UTF-8, PDF có lớp chữ và các đoạn, bảng trong DOCX. Tìm theo tên hoặc đường dẫn với tệp chưa có nội dung. Chưa có OCR cho bản quét chỉ chứa ảnh.
-- Mỗi truy vấn semantic nạp E5 để mã hóa câu hỏi và duyệt các vector còn hiệu lực. CLI trả về tài liệu và trích đoạn. Tính năng sinh câu trả lời bằng LLM thuộc giai đoạn sau.
+- Mỗi truy vấn semantic nạp E5 để mã hóa câu hỏi và duyệt các vector còn hiệu lực. CLI trả về tài liệu và trích đoạn. Chat chưa tra cứu tài liệu có dẫn nguồn. Khi cần đối chiếu, dùng search hoặc semantic rồi mở bản gốc.
 
 ### Kiểm thử
 
@@ -156,4 +199,4 @@ Lặp `--ext` để chọn nhiều định dạng, lặp `--tag` để yêu cầ
 & $python -m unittest discover -s tests/unit -p "test_sprint*.py" -v
 ```
 
-Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.3.0](docs/reports/RELEASE_v0.3.0.md).
+Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.4.0](docs/reports/RELEASE_v0.4.0.md).
