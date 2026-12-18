@@ -1,5 +1,17 @@
 # SmartFile — Lịch sử thay đổi
 
+## [0.2.0]
+
+### Bổ sung
+
+- Tìm trong PDF có lớp chữ và văn bản, bảng của DOCX. Khi không trích xuất được nội dung, vẫn có thể tìm theo tên và đường dẫn.
+- Gắn nhiều nhãn cho tệp, tìm theo giao các nhãn, thống kê và liên kết lại nhãn khi đường dẫn đổi.
+- Lọc theo loại tệp, dung lượng và ngày sửa. Sắp xếp theo mức khớp, tên, dung lượng hoặc thời gian. Hỗ trợ giới hạn kết quả và hiển thị chi tiết.
+
+### Nâng cấp từ 0.1.0
+
+Dừng watch, cài thư viện trong `requirements-documents.txt` và quét lại thư mục cần tìm. Giữ nguyên chỉ mục hiện có. Xem [hướng dẫn](README.md) và [báo cáo kiểm thử](docs/reports/RELEASE_v0.2.0.md).
+
 ## [0.1.0]
 
 ### Chức năng
