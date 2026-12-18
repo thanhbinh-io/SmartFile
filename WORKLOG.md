@@ -74,3 +74,10 @@
 - Sprint 8 tạo hai vector cho cặp PDF và DOCX. Chạy lại trên Windows tạo 0 vector mới, dùng lại cả 2.
 - Sprint 9 so sánh thứ hạng. Câu hỏi về buổi trình diễn đưa BienBan.docx lên đầu khi chỉ dùng cosine. Tìm kết hợp đưa BaoCao.pdf lên đầu. Lọc PDF và FPT trả về đúng một tệp.
 - Windows chạy 94 ca trong 19,249 giây, 93 đạt và 1 bỏ qua. Linux đạt 94/94. [Báo cáo và cách kiểm tra lại](docs/reports/RELEASE_v0.3.0.md).
+
+## 18/12/2026 — Chuẩn bị SmartFile v0.4.0
+
+- Sprint 10 tích hợp Qwen từ bộ nhớ đệm Notebook 01. Chạy thử chat trên RTX 2050 ở chế độ CUDA float16.
+- Sprint 11 so sánh bản nháp với PDF và DOCX mẫu. Cả hai bản nháp đều có chi tiết thiếu căn cứ. Giữ phần trích nguyên văn làm mặc định.
+- Sprint 12 phân loại hai tệp, gắn nhãn có xác nhận và tìm lại bằng nhãn “Phản hồi”. Có 10 nhãn phân biệt, 13 liên kết và 0 đường dẫn thiếu.
+- Windows đạt 127/128 ca, bỏ qua 1 ca, không có lỗi. Linux đạt 128/128. [Báo cáo kiểm thử](docs/reports/RELEASE_v0.4.0.md).
