@@ -60,3 +60,10 @@
 - Chạy 34 ca trên Windows trong 8,664 giây. 33 đạt, 1 bỏ qua, 0 thất bại và 0 lỗi. Bộ kiểm thử ghi nhận Observer thật hoạt động.
 - Windows từ chối tạo liên kết tượng trưng với mã 1314. Cần kiểm tra lại ca liên kết trên môi trường Windows hỗ trợ thao tác này.
 - Cập nhật hướng dẫn chạy CLI, phạm vi phiên bản và [báo cáo kiểm thử](docs/reports/RELEASE_v0.1.0.md).
+
+## 17/12/2026 — Chuẩn bị SmartFile v0.2.0
+
+- Sprint 4 mở rộng bộ đọc. Tìm “phản hồi” trong đoạn văn ở trang 2 của PDF và trong một ô bảng DOCX.
+- Sprint 5 tách nhãn người dùng khỏi chỉ mục có thể tái tạo. Hai tệp cùng nhãn FPT, riêng báo cáo có nhãn Tuần 3.
+- Sprint 6 kết hợp tìm kiếm với bộ lọc. Từ khóa “phản hồi”, định dạng PDF và nhãn FPT trả đúng BaoCao.pdf trên bộ mẫu đã gắn nhãn.
+- Linux đạt 67/67 ca. Windows trả về `OK (skipped=1)`. [Báo cáo kiểm thử](docs/reports/RELEASE_v0.2.0.md).

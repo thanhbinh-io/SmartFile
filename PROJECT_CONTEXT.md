@@ -81,6 +81,7 @@ Bên cạnh mục tiêu sản phẩm, SmartFile là dự án học cách **đán
 
 ## 7. Trạng thái hiện tại & Tài liệu liên quan
 
+- **Trạng thái v0.2.0** — CLI đọc PDF có lớp chữ và DOCX, quản lý nhãn thủ công, lọc theo từ khóa, định dạng, nhãn, ngày sửa và dung lượng. Chỉ mục nội dung và nhãn được lưu trong hai cơ sở dữ liệu riêng để có thể xây lại chỉ mục mà vẫn giữ nhãn theo đường dẫn. Sau khi di chuyển tệp, người dùng có thể liên kết lại nhãn bằng `tag rebind`. [Báo cáo v0.2.0](docs/reports/RELEASE_v0.2.0.md).
 - **Trạng thái v0.1.0 (17/12/2026)** — Đã hợp nhất ba Sprint vào main. CLI hỗ trợ quét thư mục, tìm theo tên, đường dẫn và nội dung TXT/Markdown UTF-8, mở tài liệu và theo dõi thay đổi bằng watchdog. SQLite lưu chỉ mục cục bộ. Ba notebook AI đã được thực nghiệm riêng. Tìm ngữ nghĩa, gợi ý bằng LLM và hỏi đáp có dẫn nguồn vẫn thuộc lộ trình. Xem [báo cáo kiểm thử](docs/reports/RELEASE_v0.1.0.md).
 - **Mốc ban đầu:** Khởi tạo nền tảng dự án (cấu trúc thư mục, phân tách dữ liệu cá nhân trong `.gitignore`, nguyên mẫu theo dõi thay đổi file bằng `watchdog` tại `scripts/file_watcher.py`, chuẩn bị môi trường PyTorch CUDA và 3 Notebook thực nghiệm).
 - **Tài liệu liên quan:**
