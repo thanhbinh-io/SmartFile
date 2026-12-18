@@ -6,7 +6,7 @@ import sqlite3
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from smartfile import service, tag_cli, vector_cli, semantic_cli
+from smartfile import service, tag_cli, vector_cli, semantic_cli, llm_cli
 
 
 def main() -> int:
@@ -35,8 +35,12 @@ def main() -> int:
     tag_cli.configure(commands)
     vector_cli.configure(commands)
     semantic_cli.configure(commands)
+    llm_cli.configure(commands)
     args = parser.parse_args()
     try:
+        if args.cmd == "llm":
+            llm_cli.run(args)
+            return 0
         if args.cmd == "semantic":
             semantic_cli.run(args)
             return 0
