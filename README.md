@@ -75,57 +75,80 @@ Ba Notebook đã được khởi tạo sẵn trong `notebooks/` (kèm cấu hìn
 ---
 > **Lưu ý riêng tư:** Trước khi chia sẻ mã nguồn hoặc tài liệu dự án, hãy kiểm tra kỹ tên file trong nhật ký, ảnh chụp màn hình và đầu ra (output) của Notebook để tránh lộ thông tin cá nhân hoặc nội bộ.
 
-## SmartFile v0.2.0 · Hướng dẫn nhanh
+## SmartFile v0.3.0 · Hướng dẫn nhanh
 
-Tìm một cụm từ trong tài liệu, lọc theo nhãn và mở đúng bản gốc trên Windows. SmartFile lưu chỉ mục trên máy, giữ nguyên cấu trúc thư mục của bạn. Các lệnh dưới đây chạy trong PowerShell tại thư mục gốc dự án với Python 3.12.
+SmartFile tìm tài liệu trên Windows và hiển thị đoạn liên quan cùng đường dẫn đến bản gốc. Chọn cách tìm tùy theo điều bạn còn nhớ.
 
-### Cài đặt hoặc nâng cấp
+| Bạn nhớ gì? | Lệnh nên dùng |
+|---|---|
+| Tên, đường dẫn hoặc cụm từ chính xác | `search "phản hồi"` |
+| Ý chính, có thể diễn đạt bằng từ khác | `semantic "nhóm thu thập ý kiến bằng cách nào?"` |
+| Ý chính và một vài từ đặc trưng | `semantic "ý kiến sau buổi trình diễn" --hybrid` |
+
+### Môi trường trên Windows
+
+Chạy PowerShell tại thư mục gốc dự án. Nếu môi trường Sprint 7–9 vẫn hoạt động, chỉ cần đặt biến `$python` rồi chuyển sang phần tạo chỉ mục.
 
 ```powershell
 if (-not (Test-Path .\.venv\Scripts\python.exe)) { py -3.12 -m venv .venv }
 $python = ".\.venv\Scripts\python.exe"
-& $python -m pip install watchdog==7.1.1 -r requirements-documents.txt
 ```
 
-Từ v0.1.0, dừng phiên watch cũ bằng Ctrl+C trước khi nâng cấp. Chạy lại scan để bổ sung nội dung PDF và DOCX vào chỉ mục hiện có. Không cần xóa cơ sở dữ liệu.
-
-### Tìm một cụm từ trong hai tài liệu mẫu
+Với môi trường mới, cài bộ đọc và theo dõi tệp. Dòng cuối dành cho tìm kiếm ngữ nghĩa trên CPU. Nếu đã có PyTorch hỗ trợ CUDA, giữ bản đó và chỉ cài các thư viện còn thiếu.
 
 ```powershell
-& $python scripts/smartfile_cli.py scan .\tests\fixtures\sprint4 --preview
-& $python scripts/smartfile_cli.py scan .\tests\fixtures\sprint4
-& $python scripts/smartfile_cli.py search "phản hồi"
+& $python -m pip install watchdog==7.1.1 -r requirements-documents.txt
+& $python -m pip install transformers==5.27.1 huggingface-hub safetensors
+& $python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
 ```
 
-Truy vấn trả về BaoCao.pdf và BienBan.docx. Lệnh đầu chỉ xem trước. Lệnh thứ hai chọn thư mục mẫu làm phạm vi tìm kiếm. Khi dùng tài liệu cá nhân, thay đường dẫn mẫu bằng thư mục của bạn.
+Nếu máy chưa có mô hình E5, cho phép tải một lần vào `models/`. Tệp mô hình và tokenizer chiếm khoảng 493 MB. Các lệnh vector và semantic dùng bộ nhớ đệm cục bộ.
 
-### Gắn nhãn và lọc
+```powershell
+& $python scripts/embedding_demo.py --download
+```
 
-Nhập mã số bên cạnh BaoCao.pdf khi được hỏi. Mã số có thể khác giữa các máy.
+### Tạo chỉ mục và tìm trên bộ mẫu
+
+Dừng phiên watch cũ bằng Ctrl+C trước khi đổi thư mục. Lệnh scan chọn thư mục mẫu làm phạm vi tìm kiếm. Nếu đã có chỉ mục từ v0.2.0 và muốn giữ phạm vi hiện tại, bỏ qua dòng scan và chạy vector build trực tiếp.
+
+```powershell
+& $python scripts/smartfile_cli.py scan .\tests\fixtures\sprint4
+& $python scripts/smartfile_cli.py vector build
+& $python scripts/smartfile_cli.py vector status
+& $python scripts/smartfile_cli.py search "phản hồi"
+$q = "Nhóm đã tiếp nhận ý kiến sau buổi trình diễn như thế nào?"
+& $python scripts/smartfile_cli.py semantic $q
+& $python scripts/smartfile_cli.py semantic $q --hybrid --top-k 1
+```
+
+Với hai tệp mẫu, tìm theo nghĩa xếp BienBan.docx đầu tiên. Thêm `--hybrid` đưa BaoCao.pdf lên đầu nhờ các từ trùng với đoạn nói về buổi trình diễn. Đọc trích đoạn để kiểm tra. Điểm xếp hạng không biểu thị xác suất đúng.
+
+### Lọc và mở tài liệu
+
+Nhập mã hiện bên cạnh BaoCao.pdf. Lệnh tag add lưu nhãn vào dữ liệu cục bộ.
 
 ```powershell
 $pdfId = Read-Host "Mã số của BaoCao.pdf"
-& $python scripts/smartfile_cli.py tag add $pdfId "Thực tập" "Tuần 3"
-& $python scripts/smartfile_cli.py search "phản hồi" --ext pdf --tag "Thực tập" --details
-& $python scripts/smartfile_cli.py search --ext pdf --ext docx --sort size --desc --limit 5
+& $python scripts/smartfile_cli.py tag add $pdfId "FPT" "Tuần 3"
+& $python scripts/smartfile_cli.py semantic "ý kiến sau buổi trình diễn" --hybrid --ext pdf --tag FPT
+& $python scripts/smartfile_cli.py vector show $pdfId
 & $python scripts/smartfile_cli.py open $pdfId --folder
 ```
 
-Lặp `--ext` để chọn một trong các loại tệp. Lặp `--tag` để yêu cầu đủ các nhãn. Dùng `search --help` để xem bộ lọc ngày sửa và dung lượng.
+Lặp `--ext` để chọn nhiều định dạng, lặp `--tag` để yêu cầu đủ nhãn. Dùng `search --help` cho lọc dung lượng và ngày sửa. Dùng `semantic --help` cho ngưỡng điểm, giới hạn số tệp và lựa chọn CPU hoặc CUDA.
 
-### Theo dõi và bảo toàn nhãn
+### Khi tệp thay đổi
 
-```powershell
-& $python scripts/smartfile_cli.py watch .\tests\fixtures\sprint4
-```
+- Chạy lại scan trên thư mục cần tìm hoặc theo dõi bằng `& $python scripts/smartfile_cli.py watch .\tests\fixtures\sprint4`. Thay đường dẫn mẫu bằng thư mục của bạn. Dùng cửa sổ PowerShell khác nếu watch đang chạy.
+- Khi chỉ mục ghi nhận nội dung đổi, đoạn cũ được ẩn. Chạy lại `vector build` để cập nhật. Chương trình dùng lại vector của các đoạn còn khớp trong cùng tệp. Dùng `vector build --rebuild` để tính lại toàn bộ phạm vi hiện tại.
+- Nhãn theo đường dẫn. Dùng `tag missing` và `tag rebind` sau khi chuyển tệp. Kiểm tra nhãn khi thay một tệp khác vào cùng đường dẫn.
 
-Giữ terminal đang chạy và tìm kiếm từ terminal khác. Dùng Ctrl+C để dừng trước khi đổi thư mục. Sau khi đổi tên hoặc chuyển tệp, dùng `tag missing` để tìm liên kết cũ. Kiểm tra mã mới trước khi dùng `tag rebind`.
+### Lưu trữ và giới hạn
 
-### Dữ liệu và giới hạn
-
-- Chỉ quét thư mục tin cậy. Tại `%LOCALAPPDATA%\SmartFile`, index.sqlite3 lưu đường dẫn và toàn văn đọc được, tags.sqlite3 lưu nhãn thủ công. Đổi phạm vi không xóa chỉ mục cũ. Sao lưu tệp nhãn khi SmartFile đã dừng.
-- Nhãn gắn với thư mục gốc và đường dẫn tương đối. Tệp khác thay thế ở đúng đường dẫn có thể nhận nhãn cũ.
-- Tìm trong TXT, Markdown UTF-8, PDF có lớp chữ và đoạn văn, bảng trong DOCX. Chưa có OCR, hỗ trợ nội dung .doc cũ hoặc tìm kiếm ngữ nghĩa. CLI chạy cục bộ, không cần GPU.
+- `%LOCALAPPDATA%\SmartFile\index.sqlite3` lưu đường dẫn, toàn văn đọc được và vector. `tags.sqlite3` lưu nhãn thủ công. Đổi phạm vi vẫn giữ dữ liệu cũ. Dừng ứng dụng trước khi sao lưu hai tệp này.
+- Hỗ trợ TXT, Markdown UTF-8, PDF có lớp chữ và các đoạn, bảng trong DOCX. Tìm theo tên hoặc đường dẫn với tệp chưa có nội dung. Chưa có OCR cho bản quét chỉ chứa ảnh.
+- Mỗi truy vấn semantic nạp E5 để mã hóa câu hỏi và duyệt các vector còn hiệu lực. CLI trả về tài liệu và trích đoạn. Tính năng sinh câu trả lời bằng LLM thuộc giai đoạn sau.
 
 ### Kiểm thử
 
@@ -133,4 +156,4 @@ Giữ terminal đang chạy và tìm kiếm từ terminal khác. Dùng Ctrl+C đ
 & $python -m unittest discover -s tests/unit -p "test_sprint*.py" -v
 ```
 
-Xem [lịch sử thay đổi](CHANGELOG.md) và [kiểm thử v0.2.0](docs/reports/RELEASE_v0.2.0.md).
+Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.3.0](docs/reports/RELEASE_v0.3.0.md).
