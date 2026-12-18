@@ -86,7 +86,27 @@ def show(file_id):
         return Path(root) / rel, _names(db, root, rel)
 
 
-def assign(file_id, names, *, remove=False):
+def inventory(file_id):
+    """Đọc danh mục và nhãn đã gắn trong cùng phạm vi, không tạo DB khi xem trước."""
+    with connect() as db:
+        path = state_dir() / "tags.sqlite3"
+        attached = path.is_file()
+        if attached:
+            db.execute("ATTACH DATABASE ? AS labels", (str(path),))
+        db.execute("BEGIN")
+        row = db.execute("SELECT id,path FROM roots WHERE active=1").fetchone()
+        if row is None:
+            raise ValueError("Chưa chọn thư mục. Hãy chạy scan.")
+        rel = _relative(db, row["id"], file_id)
+        target = Path(row["path"]) / rel
+        if not attached:
+            return target, (), ()
+        catalog = tuple(r[0] for r in db.execute(
+            "SELECT name FROM labels.tags WHERE root=? ORDER BY name_key", (row["path"],)))
+        return target, tuple(_names(db, row["path"], rel)), catalog
+
+
+def assign(file_id, names, *, remove=False, before_write=None):
     """Gắn hoặc gỡ cả nhóm trong một giao dịch. Gắn lặp không sinh bản sao."""
     if not names:
         raise ValueError("Cần ít nhất một nhãn.")
@@ -94,6 +114,8 @@ def assign(file_id, names, *, remove=False):
         rel = _relative(db, rid, file_id)
         if not remove:
             checked_file(Path(root), rel)
+        if before_write is not None:
+            before_write()
         for name in names:
             row = _tag(db, root, name, create=not remove)
             if remove:
