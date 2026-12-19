@@ -1,5 +1,6 @@
 """Cửa sổ trợ lý. Không gọi Tk từ luồng chạy mô hình."""
 from functools import partial
+from dataclasses import dataclass
 from queue import Queue, Empty
 from threading import Thread
 from time import perf_counter
@@ -18,10 +19,15 @@ MODES = {
                  "Chọn từng nhãn muốn gắn và xác nhận trước khi lưu."),
     "organize": ("Gợi ý lưu trữ", "Đề xuất", "Chọn tệp ở thư viện trước khi mở trợ lý. "
                  "SmartFile so sánh nội dung với các thư mục đã lưu và đã tạo. "
-                 "Đây là bản xem trước, tệp gốc được giữ nguyên."),
+                 "Xem lại tên và thư mục trước khi xác nhận di chuyển."),
     "chat": ("Chat Qwen", "Gửi", "Qwen chỉ nhận hội thoại bạn nhập. "
              "Giữ tối đa ba lượt gần nhất trong cửa sổ này."),
 }
+
+
+@dataclass(frozen=True)
+class Proposal(ai.Output):
+    preview: object = None
 
 
 def organize(hit, root, rules_only, device):
@@ -38,7 +44,8 @@ def organize(hit, root, rules_only, device):
     if result.skipped:
         sections.append(("Đã bỏ qua", f"{result.skipped} thư mục chưa tạo hoặc bị chặn."))
     sections.append(("Từ khóa", " · ".join(result.keywords) or "Chưa xác định"))
-    return ai.Output(tuple(sections), f"{result.engine} · Chỉ xem trước", (("Mở bản gốc", hit),))
+    return Proposal(tuple(sections), f"{result.engine} · Chỉ xem trước",
+                    (("Mở bản gốc", hit),), preview=result)
 
 
 def run_job(lock, queue, action):
@@ -77,6 +84,8 @@ class Panel:
             b.configure(width=17, anchor="w")
             b.pack(fill="x", pady=3)
             self.nav[key] = b
+        self.log_button = button(side, "Lịch sử di chuyển", self.move_history, SELECT)
+        self.log_button.pack(fill="x", pady=(14, 0))
         button(side, "Về thư viện", self.close, SELECT).pack(side="bottom", fill="x")
         label(side, "Xử lý tại máy", 10, MINT).pack(side="bottom", pady=10)
         body = tk.Frame(w, bg=BG, padx=22, pady=18)
@@ -235,8 +244,114 @@ class Panel:
         for title, hit in output.sources:
             button(self.extra, title[:32], partial(self.open, hit), "#dcebe9", ACCENT).pack(
                 side="left", pady=(7,0), padx=(0,5))
+        if isinstance(output, Proposal):
+            button(self.extra, "Chọn nơi lưu", partial(self.edit_move, output.preview)).pack(
+                side="right", pady=(7,0))
         if output.analysis and output.analysis.suggestions:
             self.labels(output.analysis)
+
+    def edit_move(self, result):
+        from .. import folders
+        try:
+            items = folders.load(self.root)
+            choices = [c.path for c in result.choices]
+            paths = [p for p in dict.fromkeys(choices + folders.ordered(items))
+                     if p in items and folders.inspect(self.root, p) == "exists"]
+            if not paths:
+                raise ValueError("Hãy tạo thư mục đích trước.")
+        except Exception as exc:
+            messagebox.showerror("Thư mục đích", str(exc), parent=self.win)
+            return
+        w = self.dialog("Sắp xếp tài liệu")
+        label(w, "Tệp hiện tại", color=MUTED).pack(anchor="w")
+        label(w, str(self.hit.path), wraplength=540).pack(anchor="w", pady=(2, 14))
+        label(w, "Thư mục đích trong thư viện", bold=True).pack(anchor="w")
+        folder = ttk.Combobox(w, values=paths, state="readonly", font=(FONT, 11))
+        folder.current(0)
+        folder.pack(fill="x", pady=(6, 14))
+        label(w, "Tên tệp mới", bold=True).pack(anchor="w")
+        name = ttk.Entry(w, font=(FONT, 11))
+        name.insert(0, result.filename)
+        name.pack(fill="x", pady=(6, 12))
+        label(w, "Giữ nguyên đuôi tệp. SmartFile sẽ hỏi lại trước khi chuyển.",
+              color=MUTED).pack(anchor="w")
+        def review():
+            from .. import moves
+            try:
+                plan = moves.prepare(self.root, self.hit, folder.get(), name.get())
+            except Exception as exc:
+                messagebox.showerror("Kiểm tra lại", str(exc), parent=w)
+                return
+            self.confirm(w, plan)
+        self.actions(w, "Xem lại", review)
+
+    def dialog(self, title):
+        w = tk.Toplevel(self.win, bg=WHITE, padx=22, pady=20)
+        w.transient(self.win)
+        w.title(title)
+        w.geometry(f"+{self.win.winfo_rootx()+90}+{self.win.winfo_rooty()+55}")
+        w.protocol("WM_DELETE_WINDOW", lambda: self.dismiss(w))
+        w.bind("<Escape>", lambda e: self.dismiss(w))
+        w.grab_set()
+        label(w, title, 16, ACCENT, True, width=36).pack(anchor="w", pady=(0, 16))
+        return w
+
+    def dismiss(self, w):
+        w.destroy()
+        self.win.grab_set()
+
+    def actions(self, w, title, action):
+        row = tk.Frame(w, bg=WHITE)
+        row.pack(fill="x", pady=(18,0))
+        if action:
+            button(row, title, action).pack(side="right")
+        button(row, "Đóng", lambda: self.dismiss(w), BG, INK).pack(side="right", padx=8)
+
+    def move_history(self):
+        from .. import moves
+        if self.running:
+            return
+        try:
+            rows = moves.history(self.root)
+        except Exception as exc:
+            messagebox.showerror("Lịch sử", str(exc), parent=self.win)
+            return
+        plan = moves.reverse(self.root, rows)
+        w = self.dialog("Lịch sử di chuyển")
+        from tkinter.scrolledtext import ScrolledText
+        text = ScrolledText(w, width=60, height=14, wrap="word", font=(FONT, 10),
+                            bg=BG, fg=INK, bd=0, padx=10, pady=8)
+        text.pack(fill="both", expand=True)
+        if not rows:
+            text.insert("end", "Chưa có thao tác trong thư viện này.")
+        for row in rows:
+            status = "Đã hoàn tác" if row["undone"] else "Đã chuyển"
+            text.insert("end", f"{row['created']} UTC   ·   {status}\n"
+                        f"{row['old']}\n→ {row['new']}\n\n")
+        text.configure(state="disabled")
+        self.actions(w, "Hoàn tác lần gần nhất", (lambda: self.confirm(w, plan)) if plan else None)
+
+    def confirm(self, w, plan):
+        from .. import moves
+        title = "Hoàn tác" if plan.undo_id else "Di chuyển"
+        if not messagebox.askyesno(title, f"Từ\n{plan.root / plan.old}\n\n"
+                                    f"Đến\n{plan.root / plan.new}\n\n"
+                                    "Chuyển tệp gốc và giữ các nhãn?",
+                                    parent=w, default="no"):
+            return
+        try:
+            with self.app.lock:
+                target = moves.apply(plan)
+        except Exception as exc:
+            messagebox.showerror("Không thể chuyển", str(exc), parent=w)
+            return
+        self.dismiss(w)
+        self.saved = True
+        self.hit = None
+        self.switch("organize")
+        self.render([("Đã hoàn tác" if plan.undo_id else "Đã di chuyển", str(target)),
+                     ("Lịch sử di chuyển", "Xem lịch sử hoặc về thư viện để chọn tệp tiếp theo.")])
+        self.status.configure(text="Đã cập nhật chỉ mục và nhãn.")
 
     def labels(self, result):
         self.reset_extra()
