@@ -19,6 +19,7 @@ class Reply:
     load_seconds: float = 0.
     seconds: float = 0.
     output_tokens: int = 0
+    answered: bool = False
 
 
 def validate(question, max_new_tokens):
@@ -66,6 +67,12 @@ def _relevant(question, text):
                     "và có về thì cho biết được hay tại theo từ những vào này hãy")
     terms = _words(question) - ignore
     seen = _words(text)
+    # Một câu trùng chủ đề nhưng thiếu số lượng chưa trả lời được câu hỏi định lượng.
+    if re.search(r"\b(bao nhiêu|mấy)\b", _norm(question)):
+        quantities = _words("một hai ba bốn năm sáu bảy tám chín mười trăm nghìn triệu tỷ")
+        if not (seen - _words(question)) & quantities and not any(
+                w.isdigit() for w in seen - _words(question)):
+            return False
     return (bool(terms) and len(terms & seen) * 2 >= len(terms)
             and all(t in seen for t in terms if t.isdigit()))
 
@@ -122,7 +129,7 @@ def _from_table(rows):
 def _select(question, sources, draft):
     verified = _verified(draft, question, sources)
     if verified:
-        return verified
+        return (*verified, True)
 
     # Nếu thiếu mã, chỉ trả về câu gốc khi chính xác một nguồn chứa cả câu.
     if not draft.capped and not re.search(r"[\[\]\n]", draft.text):
@@ -131,14 +138,14 @@ def _select(question, sources, draft):
                    if s.strip() and _key(s) == _key(draft.text) and _relevant(question, s)]
         if len(matches) == 1:
             i, quote = matches[0]
-            return "SmartFile đối chiếu nguyên câu", f"{quote} [S{i}]", (i,)
+            return "SmartFile đối chiếu nguyên câu", f"{quote} [S{i}]", (i,), True
 
     # Phần này chỉ in đoạn liên quan để tự đối chiếu, không gán nguồn cho bản nháp.
     related = tuple(i for i, h in enumerate(sources, 1) if _relevant(question, h.excerpt))
     if related:
         return ("Chưa xác minh được câu trả lời của Qwen",
-                "Đoạn có từ khóa liên quan " + " ".join(f"[S{i}]" for i in related), related)
-    return "Chưa đủ căn cứ", "Không đủ thông tin trong các đoạn đã tìm được để trả lời.", ()
+                "Đoạn có từ khóa liên quan " + " ".join(f"[S{i}]" for i in related), related, False)
+    return "Chưa đủ căn cứ", "Không đủ thông tin trong các đoạn đã tìm được để trả lời.", (), False
 
 
 def respond(result, *, device="auto", max_new_tokens=128, tag=(), ext=()):
@@ -152,7 +159,7 @@ def respond(result, *, device="auto", max_new_tokens=128, tag=(), ext=()):
     rows = _assignments(question, result.sources)
     if rows:
         _check_sources(result, ext, tag)
-        return Reply(*_from_table(rows))
+        return Reply(*_from_table(rows), answered=len({_norm(who) for _, _, who in rows}) == 1)
     try:
         start = perf_counter()
         llm = local.LocalLLM(device=device)
@@ -161,5 +168,5 @@ def respond(result, *, device="auto", max_new_tokens=128, tag=(), ext=()):
     except ImportError as exc:
         raise RuntimeError(f"Kiểm tra môi trường Python của Sprint 10. {exc}") from exc
     _check_sources(result, ext, tag)
-    mode, text, refs = _select(question, result.sources, draft)
-    return Reply(mode, text, refs, llm.device, load_seconds, draft.seconds, draft.output_tokens)
+    mode, text, refs, answered = _select(question, result.sources, draft)
+    return Reply(mode, text, refs, llm.device, load_seconds, draft.seconds, draft.output_tokens, answered)
