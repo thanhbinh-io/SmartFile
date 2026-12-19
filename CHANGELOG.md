@@ -1,5 +1,17 @@
 # SmartFile — Lịch sử thay đổi
 
+## [0.5.0]
+
+### Hỏi đáp có nguồn
+
+- `rag context` truy hồi các đoạn liên quan, hiển thị mã nguồn, đường dẫn, điểm và số token đầu vào.
+- `rag ask` trả lời từ bảng phân công hoặc đối chiếu bản nháp Qwen với câu trích. Nếu thiếu bằng chứng, CLI báo rõ hoặc đưa đoạn liên quan để người dùng xem lại.
+- `rag evaluate` chạy sáu câu hỏi mẫu trên chỉ mục tạm và có thể ghi CSV mới.
+
+### Giới hạn
+
+Bộ mẫu có ba câu có đáp án. Trên CPU Linux, SmartFile xếp đúng tệp đầu tiên cả ba lần nhưng chỉ trả lời đúng kèm nguồn một lần. Xem [báo cáo v0.5.0](docs/reports/RELEASE_v0.5.0.md).
+
 ## [0.4.0]
 
 ### Bổ sung

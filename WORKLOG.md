@@ -81,3 +81,10 @@
 - Sprint 11 so sánh bản nháp với PDF và DOCX mẫu. Cả hai bản nháp đều có chi tiết thiếu căn cứ. Giữ phần trích nguyên văn làm mặc định.
 - Sprint 12 phân loại hai tệp, gắn nhãn có xác nhận và tìm lại bằng nhãn “Phản hồi”. Có 10 nhãn phân biệt, 13 liên kết và 0 đường dẫn thiếu.
 - Windows đạt 127/128 ca, bỏ qua 1 ca, không có lỗi. Linux đạt 128/128. [Báo cáo kiểm thử](docs/reports/RELEASE_v0.4.0.md).
+
+## 19/12/2026 — Chuẩn bị SmartFile v0.5.0
+
+- Sprint 13 truy hồi đoạn có dẫn nguồn và kiểm tra ngân sách đầu vào Qwen.
+- Sprint 14 bổ sung hỏi đáp. SmartFile đọc được người phụ trách từ hàng tương ứng trong biên bản mẫu.
+- Sprint 15 tách kết quả truy hồi, trả lời và từ chối. Đợt chạy CPU Linux tìm đúng Top-1 ở 3/3 câu có đáp án, trả lời đúng kèm nguồn 1/3 và từ chối đúng 3/3 câu thiếu dữ kiện.
+- Bước tiếp theo là cải thiện trích câu từ văn bản và kiểm tra trên bộ câu hỏi độc lập. [Báo cáo kiểm thử](docs/reports/RELEASE_v0.5.0.md).

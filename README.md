@@ -75,11 +75,11 @@ Ba Notebook đã được khởi tạo sẵn trong `notebooks/` (kèm cấu hìn
 ---
 > **Lưu ý riêng tư:** Trước khi chia sẻ mã nguồn hoặc tài liệu dự án, hãy kiểm tra kỹ tên file trong nhật ký, ảnh chụp màn hình và đầu ra (output) của Notebook để tránh lộ thông tin cá nhân hoặc nội bộ.
 
-## SmartFile v0.4.0 · Hướng dẫn nhanh
+## SmartFile v0.5.0 · Hướng dẫn nhanh
 
 SmartFile giúp bạn tìm tài liệu, xem các đoạn quan trọng và duyệt nhãn đề xuất trên Windows. Tệp gốc nằm tại vị trí bạn đã chọn. Chat chạy cục bộ và chỉ nhận nội dung bạn nhập trong phiên.
 
-**Nâng cấp từ v0.3.0.** Giữ lại môi trường Python, chỉ mục, nhãn và vector E5. Dùng `llm status` để kiểm tra bộ nhớ đệm Qwen của Notebook 01. Các lệnh tóm tắt và phân loại dùng mã tệp từ chỉ mục hiện tại, không cần tạo lại vector.
+**Nâng cấp từ v0.4.0.** Giữ môi trường Python, bộ nhớ đệm E5 và Qwen, chỉ mục SQLite và nhãn. Kiểm tra `vector status` trước khi hỏi. Nếu tài liệu đã thay đổi ngoài phiên watch, quét lại đúng thư mục và chạy `vector build`.
 
 | Nhu cầu | Lệnh trong CLI |
 |---|---|
@@ -89,6 +89,9 @@ SmartFile giúp bạn tìm tài liệu, xem các đoạn quan trọng và duyệ
 | Đọc nhanh một tệp | `summarize ID` |
 | Xem gợi ý nhãn | `classify ID` |
 | Hỏi Qwen bằng nội dung tự nhập | `llm chat` |
+| Xem đoạn nguồn trước khi hỏi | `rag context "Ai phụ trách tổng hợp phản hồi?"` |
+| Hỏi tài liệu trong chỉ mục | `rag ask "Ai phụ trách tổng hợp phản hồi?" --stats` |
+| Đánh giá trên hai tệp mẫu | `rag evaluate` |
 
 ### Môi trường trên Windows
 
@@ -107,7 +110,7 @@ Với môi trường mới, cài bộ đọc và theo dõi tệp. Dòng cuối c
 & $python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
 ```
 
-Nếu muốn tìm theo nghĩa và máy chưa có E5, tải một lần vào `models/`. Tệp mô hình và tokenizer chiếm khoảng 493 MB. Các lệnh vector và semantic dùng bộ nhớ đệm cục bộ.
+Để tìm theo nghĩa hoặc hỏi đáp có nguồn, nếu máy chưa có E5, tải một lần vào `models/`. Tệp mô hình và tokenizer chiếm khoảng 493 MB. Các lệnh vector và semantic dùng bộ nhớ đệm cục bộ.
 
 ```powershell
 & $python scripts/embedding_demo.py --download
@@ -167,6 +170,27 @@ $q = "Nhóm đã tiếp nhận ý kiến sau buổi trình diễn như thế nà
 
 Với hai tệp mẫu, tìm theo nghĩa xếp BienBan.docx đầu tiên. Thêm `--hybrid` đưa BaoCao.pdf lên đầu nhờ các từ trùng với đoạn nói về buổi trình diễn. Đọc trích đoạn để kiểm tra. Điểm xếp hạng không biểu thị xác suất đúng.
 
+### Hỏi tài liệu và kiểm tra nguồn
+
+Ví dụ sau dùng bộ mẫu Sprint 4 vừa lập chỉ mục. E5 tìm các đoạn liên quan. SmartFile dùng tokenizer Qwen để giới hạn đầu vào và kiểm tra nguồn trước khi hiển thị kết quả.
+
+```powershell
+$q = "Ai chịu trách nhiệm tổng hợp phản hồi?"
+& $python scripts/smartfile_cli.py rag context $q --ext docx
+& $python scripts/smartfile_cli.py rag ask $q --stats
+& $python scripts/smartfile_cli.py rag ask "Doanh thu của dự án là bao nhiêu?"
+```
+
+Trong biên bản mẫu, hàng “Tổng hợp phản hồi” ghi “Nhóm kiểm thử”. Khi xác định được hàng khớp, SmartFile trả lời trực tiếp từ bảng. Với câu hỏi khác có nguồn, Qwen tạo bản nháp. Khi không xác minh được câu trả lời, CLI có thể hiện đoạn liên quan để đối chiếu. Mã [S1] chỉ áp dụng trong lần hỏi hiện tại. Kiểm tra đường dẫn và số đoạn trước khi sử dụng kết quả.
+
+### Đánh giá nhanh
+
+```powershell
+& $python scripts/smartfile_cli.py rag evaluate
+```
+
+Lệnh dùng chỉ mục tạm với bản sao hai tệp mẫu, giữ nguyên thư mục đang chọn. Để lưu kết quả, thêm `--csv ".\experiments\results\rag_eval_01.csv"` và chọn tên mới cho mỗi lần chạy. Xem cách đọc điểm trong [báo cáo Sprint 15](docs/reports/SPRINT_15.md).
+
 ### Lọc và mở tài liệu
 
 Nhập mã hiện bên cạnh BaoCao.pdf. Lệnh tag add lưu nhãn vào dữ liệu cục bộ.
@@ -191,7 +215,7 @@ Lặp `--ext` để chọn nhiều định dạng, lặp `--tag` để yêu cầ
 
 - `%LOCALAPPDATA%\SmartFile\index.sqlite3` lưu đường dẫn, toàn văn đọc được và vector. `tags.sqlite3` lưu nhãn thủ công. Đổi phạm vi vẫn giữ dữ liệu cũ. Dừng ứng dụng trước khi sao lưu hai tệp này.
 - Hỗ trợ TXT, Markdown UTF-8, PDF có lớp chữ và các đoạn, bảng trong DOCX. Tìm theo tên hoặc đường dẫn với tệp chưa có nội dung. Chưa có OCR cho bản quét chỉ chứa ảnh.
-- Mỗi truy vấn semantic nạp E5 để mã hóa câu hỏi và duyệt các vector còn hiệu lực. CLI trả về tài liệu và trích đoạn. Chat chưa tra cứu tài liệu có dẫn nguồn. Khi cần đối chiếu, dùng search hoặc semantic rồi mở bản gốc.
+- Mỗi truy vấn semantic nạp E5 để mã hóa câu hỏi và duyệt các vector còn hiệu lực. CLI trả về tài liệu và trích đoạn. Dùng `llm chat` khi muốn trò chuyện với Qwen và `rag ask` khi cần tra cứu tài liệu.
 
 ### Kiểm thử
 
@@ -199,4 +223,4 @@ Lặp `--ext` để chọn nhiều định dạng, lặp `--tag` để yêu cầ
 & $python -m unittest discover -s tests/unit -p "test_sprint*.py" -v
 ```
 
-Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.4.0](docs/reports/RELEASE_v0.4.0.md).
+Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.5.0](docs/reports/RELEASE_v0.5.0.md).
