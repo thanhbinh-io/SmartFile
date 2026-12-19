@@ -93,6 +93,7 @@ class App:
         head = tk.Frame(body, bg=BG)
         head.pack(fill="x")
         label(head, "Tài liệu của tôi", 19, INK, True).pack(side="left")
+        button(head, "Trợ lý AI", self.assistant, NAV, MINT).pack(side="right", padx=(8, 0))
         button(head, "Chọn thư mục", self.pick).pack(side="right")
         button(head, "Tải lại   F5", self.refresh, "#dfe9ed", INK).pack(side="right", padx=8)
         self.path = label(body, color=MUTED)
@@ -159,6 +160,11 @@ class App:
         self.query.trace_add("write", self.changed)
         self.refresh()
         self.poll()
+
+    def assistant(self):
+        from .panel import Panel
+        if not self.busy:
+            return Panel(self)
 
     def dialog(self, title):
         pop = tk.Toplevel(self.win, bg=WHITE, padx=20, pady=18)
