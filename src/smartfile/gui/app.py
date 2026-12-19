@@ -78,13 +78,14 @@ class App:
         side = tk.Frame(win, bg=NAV, padx=16, pady=22)
         side.pack(side="left", fill="y")
         label(side, "SmartFile", 19, WHITE, True).pack(anchor="w", padx=8)
-        label(side, "THƯ VIỆN", 9, MINT, True).pack(anchor="w", padx=8, pady=(40, 10))
+        label(side, "THƯ VIỆN", 9, MINT, True).pack(anchor="w", padx=8, pady=(18, 8))
         for name in library.TYPES:
             b = button(side, name, lambda k=name: self.choose(k), NAV)
             b.configure(width=14, anchor="w", pady=10)
             b.pack(fill="x", pady=2)
             self.nav[name] = b
-        label(side, "CHỈ MỤC", 9, MINT, True).pack(anchor="w", padx=8, pady=(24, 8))
+        button(side, "Cấu trúc lưu trữ", self.organize, ACCENT).pack(fill="x", pady=(12, 0))
+        label(side, "CHỈ MỤC", 9, MINT, True).pack(anchor="w", padx=8, pady=(14, 6))
         for name, action in (("Quét lại", self.rescan), ("Cập nhật vector", self.vectors)):
             button(side, name, action, SELECT).pack(fill="x", pady=3)
         label(side, "Dữ liệu cục bộ", 10, MINT).pack(side="bottom", anchor="w", padx=8)
@@ -160,6 +161,15 @@ class App:
         self.query.trace_add("write", self.changed)
         self.refresh()
         self.poll()
+
+    def organize(self):
+        from .structure import Editor
+        if not self.root:
+            return messagebox.showinfo("SmartFile", "Chọn thư mục và đợi quét xong trước.", parent=self.win)
+        try:
+            return Editor(self.win, self.root)
+        except Exception as exc:
+            messagebox.showerror("Cấu trúc lưu trữ", str(exc), parent=self.win)
 
     def assistant(self):
         from .panel import Panel
