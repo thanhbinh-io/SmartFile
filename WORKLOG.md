@@ -101,3 +101,7 @@
 - Sprint 19 bổ sung trình soạn cấu trúc thư mục và bước duyệt trước khi tạo.
 - Sprint 20 thử xếp hạng với hai tài liệu mẫu. Thư mục báo cáo tuần và biên bản họp đều đứng đầu cho đúng tệp tương ứng.
 - Sprint 21 kiểm tra thao tác hủy, chuyển và hoàn tác trên bản sao PDF có nhãn FPT. Xem [báo cáo kiểm thử](docs/reports/RELEASE_v0.7.0.md).
+
+## 19/12/2026 — SmartFile v0.8.0
+
+Gộp kiểm tra trùng, đối chiếu văn bản, báo cáo CSV và chuyển theo nhóm trong một bản cập nhật. Thử với sáu tệp mẫu và 13 kiểm thử mới. [Kết quả](docs/reports/RELEASE_v0.8.0.md).

@@ -1,5 +1,11 @@
 # SmartFile — Lịch sử thay đổi
 
+## [0.8.0]
+
+- Tìm tệp trùng theo dung lượng và SHA-256. Tổng hợp dung lượng bản dư và xuất CSV.
+- Đối chiếu văn bản theo cụm từ, chọn ngưỡng giống nhau và xem khác biệt.
+- Duyệt nhiều bản trùng, chuyển vào thư mục đã chọn và hoàn tác từng tệp. [Hướng dẫn](docs/reports/RELEASE_v0.8.0.md).
+
 ## [0.7.0]
 
 ### Sắp xếp tài liệu theo cấu trúc cá nhân
