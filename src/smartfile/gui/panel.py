@@ -16,9 +16,29 @@ MODES = {
                 "Có thể yêu cầu Qwen viết thêm bản nháp để so sánh."),
     "classify": ("Phân loại và nhãn", "Phân tích", "Xem loại tài liệu, từ khóa và bằng chứng. "
                  "Chọn từng nhãn muốn gắn và xác nhận trước khi lưu."),
+    "organize": ("Gợi ý lưu trữ", "Đề xuất", "Chọn tệp ở thư viện trước khi mở trợ lý. "
+                 "SmartFile so sánh nội dung với các thư mục đã lưu và đã tạo. "
+                 "Đây là bản xem trước, tệp gốc được giữ nguyên."),
     "chat": ("Chat Qwen", "Gửi", "Qwen chỉ nhận hội thoại bạn nhập. "
              "Giữ tối đa ba lượt gần nhất trong cửa sổ này."),
 }
+
+
+def organize(hit, root, rules_only, device):
+    from ..organization import suggest
+    result = suggest(hit, root, rules_only, device)
+    sections = [("Tên đề xuất", result.filename + "   ·   " + result.evidence)]
+    for i, choice in enumerate(result.choices, 1):
+        note = choice.reason
+        if choice.warning:
+            note += "\n" + choice.warning
+        sections.append((f"{i}.  {choice.path}     ·     {choice.score:.3f}", note))
+    if not result.choices:
+        sections.append(("Chưa đủ căn cứ", "Hãy bổ sung mô tả thư mục hoặc thử dùng E5."))
+    if result.skipped:
+        sections.append(("Đã bỏ qua", f"{result.skipped} thư mục chưa tạo hoặc bị chặn."))
+    sections.append(("Từ khóa", " · ".join(result.keywords) or "Chưa xác định"))
+    return ai.Output(tuple(sections), f"{result.engine} · Chỉ xem trước", (("Mở bản gốc", hit),))
 
 
 def run_job(lock, queue, action):
@@ -166,6 +186,8 @@ class Panel:
         device = self.device.get()
         if self.mode == "rag":
             action = partial(ai.ask, question, self.root, device)
+        elif self.mode == "organize":
+            action = partial(organize, self.hit, self.root, self.flag.get(), device)
         elif self.mode == "chat":
             action = partial(ai.chat, question, self.history, device)
         else:
