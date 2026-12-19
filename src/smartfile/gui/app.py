@@ -123,6 +123,7 @@ class App:
         self.sort.bind("<<ComboboxSelected>>", self.refresh)
         self.filter_btn = button(tools, "Bộ lọc", self.filter_dialog, "#dfe9ed", INK)
         self.filter_btn.pack(side="right", padx=8)
+        button(tools, "Tệp trùng", self.duplicates, NAV).pack(side="right", padx=4)
         self.status = label(tools, color=MUTED, bold=True)
         self.status.pack(fill="x")
         info = tk.Frame(body, bg=WHITE, padx=15, pady=12)
@@ -170,6 +171,15 @@ class App:
             return Editor(self.win, self.root)
         except Exception as exc:
             messagebox.showerror("Cấu trúc lưu trữ", str(exc), parent=self.win)
+
+    def duplicates(self):
+        if self.busy:
+            return
+        if not self.root:
+            messagebox.showinfo("Tệp trùng", "Hãy chọn thư mục và quét trước.", parent=self.win)
+            return
+        from .duplicates import Review
+        return Review(self)
 
     def assistant(self):
         from .panel import Panel

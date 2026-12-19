@@ -75,13 +75,13 @@ Ba Notebook đã được khởi tạo sẵn trong `notebooks/` (kèm cấu hìn
 ---
 > **Lưu ý riêng tư:** Trước khi chia sẻ mã nguồn hoặc tài liệu dự án, hãy kiểm tra kỹ tên file trong nhật ký, ảnh chụp màn hình và đầu ra (output) của Notebook để tránh lộ thông tin cá nhân hoặc nội bộ.
 
-## SmartFile v0.7.0 · Hướng dẫn nhanh
+## SmartFile v0.8.0 · Hướng dẫn nhanh
 
 SmartFile giúp bạn tìm và đọc tài liệu trên Windows. Giao diện desktop và dòng lệnh dùng chung thư mục đang chọn, chỉ mục SQLite, nhãn và vector E5. Các thao tác tìm kiếm và hỏi đáp chạy tại máy.
 
 ### Mở ứng dụng
 
-Nếu đã dùng v0.6.0, giữ môi trường ảo, dữ liệu và mô hình hiện tại. Mở PowerShell tại thư mục gốc dự án.
+Nếu đã dùng v0.7.0, giữ môi trường ảo, dữ liệu và mô hình hiện tại. Mở PowerShell tại thư mục gốc dự án.
 
 ```powershell
 & .\.venv\Scripts\python.exe scripts/smartfile_gui.py
@@ -109,6 +109,10 @@ Nhấn **Trợ lý AI** ở cửa sổ chính. Chọn thiết bị `auto` để 
 
 Khi muốn đổi tệp, quay về thư viện và chọn lại. Kiểm tra thông tin quan trọng trong bản gốc vì Qwen có thể thêm chi tiết hoặc đổi ngôn ngữ.
 
+### Tìm tài liệu trùng
+
+Sau khi quét thư viện, nhấn **Tệp trùng**. Xem theo nhóm trùng hoàn toàn hoặc đối chiếu từng cặp gần giống. Có thể xuất CSV và chuyển những bản trùng đã chọn vào thư mục riêng sau khi xác nhận. Mỗi nhóm phải giữ lại ít nhất một tệp tại chỗ. Xem [giới hạn so sánh và cách hoàn tác](docs/reports/RELEASE_v0.8.0.md).
+
 ### Sắp xếp tài liệu
 
 Thử lần đầu với bản sao tài liệu trong thư viện riêng. Thao tác xác nhận sẽ thay đổi tệp trên đĩa.
@@ -134,7 +138,7 @@ Thử lần đầu với bản sao tài liệu trong thư viện riêng. Thao t�
 
 ### Môi trường trên Windows
 
-Chạy PowerShell tại thư mục gốc dự án. Nếu môi trường của bạn đã chạy được v0.6.0, đặt biến `$python` và bỏ qua các lệnh cài đặt.
+Chạy PowerShell tại thư mục gốc dự án. Nếu môi trường của bạn đã chạy được v0.7.0, đặt biến `$python` và bỏ qua các lệnh cài đặt.
 
 ```powershell
 if (-not (Test-Path .\.venv\Scripts\python.exe)) { py -3.12 -m venv .venv }
@@ -262,4 +266,4 @@ Lặp `--ext` để chọn nhiều định dạng, lặp `--tag` để yêu cầ
 & $python -m unittest discover -s tests/unit -p "test_sprint*.py" -v
 ```
 
-Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.7.0](docs/reports/RELEASE_v0.7.0.md).
+Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.8.0](docs/reports/RELEASE_v0.8.0.md).
