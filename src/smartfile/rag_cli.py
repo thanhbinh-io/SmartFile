@@ -8,6 +8,10 @@ from .rag import answer, context
 def configure(commands):
     rag = commands.add_parser("rag", help="Truy hồi ngữ cảnh và hỏi đáp có nguồn")
     actions = rag.add_subparsers(dest="action", required=True)
+    evaluate = actions.add_parser("evaluate", help="Đánh giá RAG với bộ mẫu Sprint 4")
+    evaluate.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    evaluate.add_argument("--top-k", type=int, choices=(1, 2), default=2)
+    evaluate.add_argument("--csv", metavar="FILE", help="Lưu CSV mới, mặc định chỉ in kết quả")
     cmd = actions.add_parser("context", help="Xem đoạn trích và đo số token đầu vào cho Qwen")
     _options(cmd)
     ask = actions.add_parser("ask", help="Hỏi đáp bằng Qwen và đối chiếu nguồn")
@@ -37,6 +41,10 @@ def visible(value):
 
 
 def run(args):
+    if args.action == "evaluate":
+        from .rag import evaluation
+        evaluation.run(device=args.device, top_k=args.top_k, csv_file=args.csv)
+        return
     asking = args.action == "ask"
     if asking:
         answer.validate(args.question, args.max_new_tokens)
