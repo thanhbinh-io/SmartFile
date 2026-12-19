@@ -75,13 +75,13 @@ Ba Notebook đã được khởi tạo sẵn trong `notebooks/` (kèm cấu hìn
 ---
 > **Lưu ý riêng tư:** Trước khi chia sẻ mã nguồn hoặc tài liệu dự án, hãy kiểm tra kỹ tên file trong nhật ký, ảnh chụp màn hình và đầu ra (output) của Notebook để tránh lộ thông tin cá nhân hoặc nội bộ.
 
-## SmartFile v0.6.0 · Hướng dẫn nhanh
+## SmartFile v0.7.0 · Hướng dẫn nhanh
 
 SmartFile giúp bạn tìm và đọc tài liệu trên Windows. Giao diện desktop và dòng lệnh dùng chung thư mục đang chọn, chỉ mục SQLite, nhãn và vector E5. Các thao tác tìm kiếm và hỏi đáp chạy tại máy.
 
 ### Mở ứng dụng
 
-Nếu đã dùng v0.5.0, giữ môi trường ảo, dữ liệu và mô hình hiện tại. Mở PowerShell tại thư mục gốc dự án.
+Nếu đã dùng v0.6.0, giữ môi trường ảo, dữ liệu và mô hình hiện tại. Mở PowerShell tại thư mục gốc dự án.
 
 ```powershell
 & .\.venv\Scripts\python.exe scripts/smartfile_gui.py
@@ -104,9 +104,19 @@ Nhấn **Trợ lý AI** ở cửa sổ chính. Chọn thiết bị `auto` để 
 | Hỏi tài liệu | Tìm trên toàn thư mục đang chọn, kể cả tệp ngoài bộ lọc. Kiểm tra đoạn dẫn và bấm nút nguồn để mở tệp. |
 | Tóm tắt | Trích các đoạn từ tệp đang chọn. Tùy chọn viết thêm bản nháp bằng Qwen. |
 | Phân loại và nhãn | Đọc gợi ý cho tệp đã chọn. Đánh dấu từng nhãn rồi xác nhận để lưu. |
+| Gợi ý lưu trữ | Xem tên đề xuất và tối đa ba thư mục kèm lý do. |
 | Chat Qwen | Nhận nội dung tự nhập và tối đa ba lượt trước trong phiên. Dùng Xóa chat để bỏ lịch sử. |
 
 Khi muốn đổi tệp, quay về thư viện và chọn lại. Kiểm tra thông tin quan trọng trong bản gốc vì Qwen có thể thêm chi tiết hoặc đổi ngôn ngữ.
+
+### Sắp xếp tài liệu
+
+Thử lần đầu với bản sao tài liệu trong thư viện riêng. Thao tác xác nhận sẽ thay đổi tệp trên đĩa.
+
+1. Mở **Cấu trúc lưu trữ**. Nhập `Thực tập/Báo cáo tuần` và mô tả “Báo cáo tiến độ thực tập”. Nhấn **Cập nhật bản nháp** rồi **Lưu cấu trúc**. Nếu thư mục chưa tồn tại, chọn **Xem trước và tạo** rồi **Xác nhận tạo**.
+2. Chọn tệp ở thư viện, mở **Trợ lý AI → Gợi ý lưu trữ → Đề xuất**. Qwen hỗ trợ nhận diện từ khóa, E5 so sánh nội dung với thư mục. Có thể bật **Chỉ dùng quy tắc** để bỏ qua cả hai mô hình.
+3. Nhấn **Chọn nơi lưu**. Chọn thư mục đã tạo, chỉnh tên nếu cần và giữ nguyên đuôi tệp. Bấm **Xem lại** và đối chiếu hai đường dẫn. Nếu đồng ý, xác nhận để chuyển tệp gốc. Tệp và nhãn tại đích có thể khiến thao tác bị chặn.
+4. Để quay lại, mở **Trợ lý AI → Lịch sử di chuyển → Hoàn tác lần gần nhất**. Kiểm tra đường dẫn rồi xác nhận. Nếu nội dung đã thay đổi hoặc đường dẫn cũ bị chiếm, kiểm tra thủ công trước khi tiếp tục.
 
 ### Dòng lệnh
 
@@ -124,7 +134,7 @@ Khi muốn đổi tệp, quay về thư viện và chọn lại. Kiểm tra thô
 
 ### Môi trường trên Windows
 
-Chạy PowerShell tại thư mục gốc dự án. Nếu môi trường của bạn đã chạy được v0.5.0, đặt biến `$python` và bỏ qua các lệnh cài đặt.
+Chạy PowerShell tại thư mục gốc dự án. Nếu môi trường của bạn đã chạy được v0.6.0, đặt biến `$python` và bỏ qua các lệnh cài đặt.
 
 ```powershell
 if (-not (Test-Path .\.venv\Scripts\python.exe)) { py -3.12 -m venv .venv }
@@ -238,11 +248,11 @@ Lặp `--ext` để chọn nhiều định dạng, lặp `--tag` để yêu cầ
 
 - Chạy lại scan trên thư mục cần tìm hoặc theo dõi bằng `& $python scripts/smartfile_cli.py watch .\tests\fixtures\sprint4`. Thay đường dẫn mẫu bằng thư mục của bạn. Dùng cửa sổ PowerShell khác nếu watch đang chạy.
 - Khi chỉ mục ghi nhận nội dung đổi, đoạn cũ được ẩn. Chạy lại `vector build` để cập nhật. Chương trình dùng lại vector của các đoạn còn khớp trong cùng tệp. Dùng `vector build --rebuild` để tính lại toàn bộ phạm vi hiện tại.
-- Nhãn theo đường dẫn. Dùng `tag missing` và `tag rebind` sau khi chuyển tệp. Kiểm tra nhãn khi thay một tệp khác vào cùng đường dẫn.
+- SmartFile cập nhật nhãn khi chuyển tệp bằng trợ lý. Nếu di chuyển bên ngoài ứng dụng, quét lại rồi kiểm tra `tag missing` và `tag rebind`. Kiểm tra nhãn khi thay một tệp khác vào cùng đường dẫn.
 
 ### Lưu trữ và giới hạn
 
-- `%LOCALAPPDATA%\SmartFile\index.sqlite3` lưu đường dẫn, toàn văn đọc được và vector. `tags.sqlite3` lưu nhãn thủ công. Đổi phạm vi vẫn giữ dữ liệu cũ. Dừng ứng dụng trước khi sao lưu hai tệp này.
+- `%LOCALAPPDATA%\SmartFile\index.sqlite3` lưu đường dẫn, toàn văn đọc được, vector và lịch sử di chuyển. `tags.sqlite3` lưu nhãn thủ công. `folders.sqlite3` lưu cấu trúc và mô tả. Đổi phạm vi vẫn giữ dữ liệu cũ. Dừng ứng dụng trước khi sao lưu cả ba tệp này. Sao lưu tài liệu gốc riêng.
 - Hỗ trợ TXT, Markdown UTF-8, PDF có lớp chữ và các đoạn, bảng trong DOCX. Tìm theo tên hoặc đường dẫn với tệp chưa có nội dung. Chưa có OCR cho bản quét chỉ chứa ảnh.
 - Mỗi truy vấn semantic nạp E5 để mã hóa câu hỏi và duyệt các vector còn hiệu lực. CLI trả về tài liệu và trích đoạn. Dùng `llm chat` khi muốn trò chuyện với Qwen và `rag ask` khi cần tra cứu tài liệu.
 
@@ -252,4 +262,4 @@ Lặp `--ext` để chọn nhiều định dạng, lặp `--tag` để yêu cầ
 & $python -m unittest discover -s tests/unit -p "test_sprint*.py" -v
 ```
 
-Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.6.0](docs/reports/RELEASE_v0.6.0.md).
+Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.7.0](docs/reports/RELEASE_v0.7.0.md).
