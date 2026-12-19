@@ -1,5 +1,20 @@
 # SmartFile — Lịch sử thay đổi
 
+## [0.7.0]
+
+### Sắp xếp tài liệu theo cấu trúc cá nhân
+
+- Tạo cấu trúc thư mục cho từng thư viện và mô tả loại tài liệu phù hợp.
+- Xem tên tệp và tối đa ba vị trí đề xuất kèm lý do. Chọn Qwen và E5 cục bộ hoặc dùng quy tắc.
+- Chỉnh tên và chọn thư mục trước khi xác nhận. SmartFile giữ mã tệp và cập nhật nhãn khi di chuyển.
+- Xem lịch sử và hoàn tác lần chuyển gần nhất nếu tệp vẫn nguyên vẹn và vị trí cũ còn trống.
+
+### Nâng cấp từ v0.6.0
+
+Dùng lại môi trường Python và các mô hình hiện có. Mở `python scripts/smartfile_gui.py`. Nên thử với bản sao trước vì thao tác xác nhận sẽ di chuyển tệp thật. Chỉ hỗ trợ di chuyển trong cùng thư viện và cùng hệ thống tệp.
+
+[Báo cáo v0.7.0](docs/reports/RELEASE_v0.7.0.md).
+
 ## [0.6.0]
 
 ### Giao diện desktop và trợ lý cục bộ

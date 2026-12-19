@@ -95,3 +95,9 @@
 - Sprint 17 thêm quét thư mục, bộ lọc, quản lý nhãn và tìm kiếm bằng E5. Thử truy vấn “ý kiến sau buổi trình diễn” trên hai tệp mẫu.
 - Sprint 18 thêm cửa sổ trợ lý. Kiểm tra nguồn trong biên bản, phát hiện câu hỏi thiếu dữ kiện và thử xác nhận gắn nhãn trên dữ liệu tạm.
 - Bộ kiểm thử trên Linux đạt 198/198. Chưa xác nhận bộ kiểm thử Sprint 18 trên Windows. [Báo cáo](docs/reports/RELEASE_v0.6.0.md).
+
+## 19/12/2026 — Chuẩn bị SmartFile v0.7.0
+
+- Sprint 19 bổ sung trình soạn cấu trúc thư mục và bước duyệt trước khi tạo.
+- Sprint 20 thử xếp hạng với hai tài liệu mẫu. Thư mục báo cáo tuần và biên bản họp đều đứng đầu cho đúng tệp tương ứng.
+- Sprint 21 kiểm tra thao tác hủy, chuyển và hoàn tác trên bản sao PDF có nhãn FPT. Xem [báo cáo kiểm thử](docs/reports/RELEASE_v0.7.0.md).
