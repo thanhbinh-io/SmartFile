@@ -1,0 +1,165 @@
+"""Hỏi đáp trên Context của Sprint 13. Chỉ xuất nội dung đối chiếu được."""
+from dataclasses import dataclass
+import json
+import re
+from time import perf_counter
+import unicodedata
+
+from .. import filters, repository
+from ..llm import local
+from . import context
+
+
+@dataclass(frozen=True)
+class Reply:
+    mode: str
+    text: str
+    refs: tuple[int, ...] = ()
+    device: str = ""
+    load_seconds: float = 0.
+    seconds: float = 0.
+    output_tokens: int = 0
+
+
+def validate(question, max_new_tokens):
+    local.validate(question, max_new_tokens)
+
+
+def _norm(s):
+    return " ".join(unicodedata.normalize("NFC", s).casefold().split())
+
+
+def _words(text):
+    return set(re.findall(r"[^\W_]+", _norm(text)))
+
+
+def _assignments(question, sources):
+    """Đọc bảng hai cột mà bộ đọc DOCX xuất thành từng dòng."""
+    match = re.fullmatch(
+        r"ai (?:là người )?(?:chịu trách nhiệm|phụ trách|thực hiện|đảm nhiệm) (.+)",
+        _norm(question).rstrip(" ?."))
+    if not match:
+        return []
+    task = match[1].removeprefix("việc ")
+    found = []
+    for i, hit in enumerate(sources, 1):
+        lines = [line.strip() for line in hit.excerpt.splitlines()]
+        for pos, label in enumerate(lines[:-1]):
+            if _norm(label) not in {"công việc", "nhiệm vụ"}:
+                continue
+            if _norm(lines[pos + 1]) not in {"người phụ trách", "người thực hiện", "phụ trách"}:
+                continue
+            cells = lines[pos + 2:]
+            if len(cells) % 2 or not all(cells):
+                continue
+            for title, who in zip(cells[::2], cells[1::2]):
+                if (_norm(title).rstrip(".") == task and len(who) <= 100
+                        and not re.search(r"[\[\]<>]", title + who)
+                        and _norm(who) not in {"-", "?", "chưa rõ", "chưa phân công"}):
+                    found.append((i, title, who))
+    return found
+
+
+def _relevant(question, text):
+    # Chỉ là kiểm tra giao từ, không coi điểm tương đồng là xác suất đúng.
+    ignore = _words("là gì ai nào như thế sao bao nhiêu của do các một đã sẽ đang trong "
+                    "và có về thì cho biết được hay tại theo từ những vào này hãy")
+    terms = _words(question) - ignore
+    seen = _words(text)
+    return (bool(terms) and len(terms & seen) * 2 >= len(terms)
+            and all(t in seen for t in terms if t.isdigit()))
+
+
+def _key(text):
+    return _norm(text).strip(' "“”').rstrip(".!?").strip(' "“”')
+
+
+def _verified(draft, question, sources):
+    """Mỗi dòng là một câu nguyên văn và một mã hợp lệ. Không đoán mã bị thiếu."""
+    if draft.capped:
+        return None
+    lines, refs = [], []
+    for line in draft.text.strip().splitlines():
+        if not line.strip():
+            continue
+        m = re.fullmatch(r"\s*(?:[-*] )?([^\[\]]+?)\s*\[S([1-9]\d?)\]\.?\s*", line)
+        if not m or int(m[2]) > len(sources):
+            return None
+        idx = int(m[2])
+        excerpt = sources[idx - 1].excerpt
+        # Giữ nguyên cả câu, tránh biến "không đạt" thành "đạt" khi cắt chữ.
+        sentences = re.split(r"(?<=[.!?])\s+|\n+", excerpt)
+        quote = next((s.strip() for s in sentences if _key(s) == _key(m[1])), "")
+        if not quote or not _relevant(question, quote):
+            return None
+        lines.append(f"{quote} [S{idx}]")
+        refs.append(idx)
+    if lines:
+        return "Qwen chọn câu trích nguyên văn", " ".join(dict.fromkeys(lines)), tuple(dict.fromkeys(refs))
+    return None
+
+
+def _check_sources(result, ext, tag):
+    if not all(context._fresh(hit) for hit in result.sources):
+        raise RuntimeError("Nguồn đã thay đổi. Hãy chạy scan, vector build rồi hỏi lại.")
+    selection = filters.build(ext=ext, tag=tag)
+    if selection.constrained:
+        ids = {row["id"] for row, _ in repository.matches("", "", selection)}
+        if any(hit.id not in ids for hit in result.sources):
+            raise RuntimeError("Phạm vi hoặc nhãn đã thay đổi. Hãy hỏi lại.")
+
+
+def _from_table(rows):
+    refs = tuple(dict.fromkeys(i for i, _, _ in rows))
+    if len({_norm(who) for _, _, who in rows}) > 1:
+        return ("Chưa đủ căn cứ", "Các nguồn ghi người phụ trách khác nhau. "
+                + " ".join(f"[S{i}]" for i in refs), refs)
+    i, title, who = rows[0]
+    text = f"{who} chịu trách nhiệm {title[0].lower()}{title[1:].rstrip('.')}. [S{i}]"
+    return "Theo bảng phân công", text, (i,)
+
+
+def _select(question, sources, draft):
+    verified = _verified(draft, question, sources)
+    if verified:
+        return verified
+
+    # Nếu thiếu mã, chỉ trả về câu gốc khi chính xác một nguồn chứa cả câu.
+    if not draft.capped and not re.search(r"[\[\]\n]", draft.text):
+        matches = [(i, s.strip()) for i, h in enumerate(sources, 1)
+                   for s in re.split(r"(?<=[.!?])\s+|\n+", h.excerpt)
+                   if s.strip() and _key(s) == _key(draft.text) and _relevant(question, s)]
+        if len(matches) == 1:
+            i, quote = matches[0]
+            return "SmartFile đối chiếu nguyên câu", f"{quote} [S{i}]", (i,)
+
+    # Phần này chỉ in đoạn liên quan để tự đối chiếu, không gán nguồn cho bản nháp.
+    related = tuple(i for i, h in enumerate(sources, 1) if _relevant(question, h.excerpt))
+    if related:
+        return ("Chưa xác minh được câu trả lời của Qwen",
+                "Đoạn có từ khóa liên quan " + " ".join(f"[S{i}]" for i in related), related)
+    return "Chưa đủ căn cứ", "Không đủ thông tin trong các đoạn đã tìm được để trả lời.", ()
+
+
+def respond(result, *, device="auto", max_new_tokens=128, tag=(), ext=()):
+    if not result.sources:
+        return Reply("Chưa có nguồn", "Không có đoạn phù hợp với các điều kiện hiện tại.")
+    data = json.loads(result.prompt)
+    question = data["cau_hoi"]
+    validate(question, max_new_tokens)
+    if context._prompt(question, result.sources) != result.prompt:
+        raise ValueError("Mã nguồn và ngữ cảnh không khớp. Hãy truy hồi lại.")
+    rows = _assignments(question, result.sources)
+    if rows:
+        _check_sources(result, ext, tag)
+        return Reply(*_from_table(rows))
+    try:
+        start = perf_counter()
+        llm = local.LocalLLM(device=device)
+        load_seconds = perf_counter() - start
+        draft = llm.ask(result.prompt, system=context.SYSTEM, max_new_tokens=max_new_tokens)
+    except ImportError as exc:
+        raise RuntimeError(f"Kiểm tra môi trường Python của Sprint 10. {exc}") from exc
+    _check_sources(result, ext, tag)
+    mode, text, refs = _select(question, result.sources, draft)
+    return Reply(mode, text, refs, llm.device, load_seconds, draft.seconds, draft.output_tokens)
