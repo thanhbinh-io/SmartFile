@@ -75,11 +75,40 @@ Ba Notebook đã được khởi tạo sẵn trong `notebooks/` (kèm cấu hìn
 ---
 > **Lưu ý riêng tư:** Trước khi chia sẻ mã nguồn hoặc tài liệu dự án, hãy kiểm tra kỹ tên file trong nhật ký, ảnh chụp màn hình và đầu ra (output) của Notebook để tránh lộ thông tin cá nhân hoặc nội bộ.
 
-## SmartFile v0.5.0 · Hướng dẫn nhanh
+## SmartFile v0.6.0 · Hướng dẫn nhanh
 
-SmartFile giúp bạn tìm tài liệu, xem các đoạn quan trọng và duyệt nhãn đề xuất trên Windows. Tệp gốc nằm tại vị trí bạn đã chọn. Chat chạy cục bộ và chỉ nhận nội dung bạn nhập trong phiên.
+SmartFile giúp bạn tìm và đọc tài liệu trên Windows. Giao diện desktop và dòng lệnh dùng chung thư mục đang chọn, chỉ mục SQLite, nhãn và vector E5. Các thao tác tìm kiếm và hỏi đáp chạy tại máy.
 
-**Nâng cấp từ v0.4.0.** Giữ môi trường Python, bộ nhớ đệm E5 và Qwen, chỉ mục SQLite và nhãn. Kiểm tra `vector status` trước khi hỏi. Nếu tài liệu đã thay đổi ngoài phiên watch, quét lại đúng thư mục và chạy `vector build`.
+### Mở ứng dụng
+
+Nếu đã dùng v0.5.0, giữ môi trường ảo, dữ liệu và mô hình hiện tại. Mở PowerShell tại thư mục gốc dự án.
+
+```powershell
+& .\.venv\Scripts\python.exe scripts/smartfile_gui.py
+```
+
+Nếu chưa có môi trường Python, xem phần cài đặt bên dưới. Nếu máy thiếu Tkinter, mở trình cài Python 3.12, chọn Modify và bật Tcl/Tk and IDLE.
+
+1. **Chọn thư mục** để quét tài liệu khi chưa có chỉ mục. Dừng phiên watch cũ trước khi đổi thư mục. Phạm vi mới áp dụng cả cho CLI.
+2. Nhấn **Ctrl+F**, nhập tên hoặc cụm từ. Dùng **Bộ lọc** để giới hạn theo nhãn, dung lượng và ngày sửa. **Esc** ở cửa sổ chính xóa bộ lọc.
+3. Chọn một tệp để đọc đoạn trích. **Chi tiết và nhãn** cho phép gắn hoặc gỡ nhãn. Nhấp đúp để mở tệp được hỗ trợ.
+4. Sau khi sửa tài liệu ngoài phiên watch, chọn **Quét lại** rồi **Cập nhật vector** trước khi tìm theo nghĩa. **F5** đọc lại chỉ mục hiện tại.
+5. Chọn **Ngữ nghĩa** hoặc **Kết hợp**, nhập truy vấn và nhấn Enter. Chọn thứ tự **Liên quan** để xếp theo điểm.
+
+### Trợ lý AI
+
+Nhấn **Trợ lý AI** ở cửa sổ chính. Chọn thiết bị `auto` để tự phát hiện CUDA hoặc `cpu` nếu thiếu VRAM.
+
+| Chế độ | Phạm vi và kết quả |
+|---|---|
+| Hỏi tài liệu | Tìm trên toàn thư mục đang chọn, kể cả tệp ngoài bộ lọc. Kiểm tra đoạn dẫn và bấm nút nguồn để mở tệp. |
+| Tóm tắt | Trích các đoạn từ tệp đang chọn. Tùy chọn viết thêm bản nháp bằng Qwen. |
+| Phân loại và nhãn | Đọc gợi ý cho tệp đã chọn. Đánh dấu từng nhãn rồi xác nhận để lưu. |
+| Chat Qwen | Nhận nội dung tự nhập và tối đa ba lượt trước trong phiên. Dùng Xóa chat để bỏ lịch sử. |
+
+Khi muốn đổi tệp, quay về thư viện và chọn lại. Kiểm tra thông tin quan trọng trong bản gốc vì Qwen có thể thêm chi tiết hoặc đổi ngôn ngữ.
+
+### Dòng lệnh
 
 | Nhu cầu | Lệnh trong CLI |
 |---|---|
@@ -95,7 +124,7 @@ SmartFile giúp bạn tìm tài liệu, xem các đoạn quan trọng và duyệ
 
 ### Môi trường trên Windows
 
-Chạy PowerShell tại thư mục gốc dự án. Nếu môi trường của bạn đã chạy được Sprint 10–12, đặt biến `$python` và bỏ qua các lệnh cài đặt.
+Chạy PowerShell tại thư mục gốc dự án. Nếu môi trường của bạn đã chạy được v0.5.0, đặt biến `$python` và bỏ qua các lệnh cài đặt.
 
 ```powershell
 if (-not (Test-Path .\.venv\Scripts\python.exe)) { py -3.12 -m venv .venv }
@@ -223,4 +252,4 @@ Lặp `--ext` để chọn nhiều định dạng, lặp `--tag` để yêu cầ
 & $python -m unittest discover -s tests/unit -p "test_sprint*.py" -v
 ```
 
-Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.5.0](docs/reports/RELEASE_v0.5.0.md).
+Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.6.0](docs/reports/RELEASE_v0.6.0.md).

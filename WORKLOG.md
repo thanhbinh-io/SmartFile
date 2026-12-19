@@ -88,3 +88,10 @@
 - Sprint 14 bổ sung hỏi đáp. SmartFile đọc được người phụ trách từ hàng tương ứng trong biên bản mẫu.
 - Sprint 15 tách kết quả truy hồi, trả lời và từ chối. Đợt chạy CPU Linux tìm đúng Top-1 ở 3/3 câu có đáp án, trả lời đúng kèm nguồn 1/3 và từ chối đúng 3/3 câu thiếu dữ kiện.
 - Bước tiếp theo là cải thiện trích câu từ văn bản và kiểm tra trên bộ câu hỏi độc lập. [Báo cáo kiểm thử](docs/reports/RELEASE_v0.5.0.md).
+
+## 19/12/2026 — Chuẩn bị SmartFile v0.6.0
+
+- Sprint 16 đưa danh sách tài liệu, tìm theo từ khóa và xem đoạn trích lên giao diện Tkinter.
+- Sprint 17 thêm quét thư mục, bộ lọc, quản lý nhãn và tìm kiếm bằng E5. Thử truy vấn “ý kiến sau buổi trình diễn” trên hai tệp mẫu.
+- Sprint 18 thêm cửa sổ trợ lý. Kiểm tra nguồn trong biên bản, phát hiện câu hỏi thiếu dữ kiện và thử xác nhận gắn nhãn trên dữ liệu tạm.
+- Bộ kiểm thử trên Linux đạt 198/198. Chưa xác nhận bộ kiểm thử Sprint 18 trên Windows. [Báo cáo](docs/reports/RELEASE_v0.6.0.md).
