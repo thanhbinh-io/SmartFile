@@ -1,5 +1,17 @@
 # SmartFile — Lịch sử thay đổi
 
+## [0.6.0]
+
+### Giao diện desktop và trợ lý cục bộ
+
+- Mở thư viện bằng `python scripts/smartfile_gui.py`. Quét thư mục, tìm kiếm, đọc đoạn trích và mở tệp từ cửa sổ chính.
+- Lọc theo loại tệp, nhãn, dung lượng và ngày sửa. Cập nhật vector, tìm theo ngữ nghĩa hoặc kết hợp với từ khóa.
+- Hỏi tài liệu có dẫn nguồn, tóm tắt, duyệt gợi ý nhãn và trò chuyện với Qwen. Chọn thiết bị xử lý trong cửa sổ trợ lý.
+
+### Nâng cấp từ 0.5.0
+
+Dùng lại môi trường Python có Tkinter, mô hình và kho dữ liệu hiện tại. GUI và CLI cùng thay đổi phạm vi khi quét thư mục mới. Xem [báo cáo v0.6.0](docs/reports/RELEASE_v0.6.0.md).
+
 ## [0.5.0]
 
 ### Hỏi đáp có nguồn
