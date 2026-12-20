@@ -105,3 +105,7 @@
 ## 19/12/2026 — SmartFile v0.8.0
 
 Gộp kiểm tra trùng, đối chiếu văn bản, báo cáo CSV và chuyển theo nhóm trong một bản cập nhật. Thử với sáu tệp mẫu và 13 kiểm thử mới. [Kết quả](docs/reports/RELEASE_v0.8.0.md).
+
+## 19/12/2026 — Chuẩn bị SmartFile v0.9.0
+
+Gộp bảng tổng quan, yêu thích, lịch sử, tìm nhanh, cài đặt và theo dõi tài nguyên. Bổ sung 18 ca kiểm thử. [Kịch bản kiểm tra](docs/reports/RELEASE_v0.9.0.md).
