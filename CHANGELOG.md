@@ -1,5 +1,11 @@
 # SmartFile — Lịch sử thay đổi
 
+## [0.9.0]
+
+- Mở trang Tổng quan để xem thống kê, biểu đồ định dạng và các tệp mới chỉnh sửa.
+- Đánh dấu yêu thích, mở lại tài liệu gần đây và chạy lại truy vấn. Tìm theo tên hoặc đường dẫn bằng Ctrl+K.
+- Chọn giao diện sáng hoặc tối, thiết bị AI, lịch sử cục bộ và theo dõi RAM, GPU, VRAM. [Hướng dẫn](docs/reports/RELEASE_v0.9.0.md).
+
 ## [0.8.0]
 
 - Tìm tệp trùng theo dung lượng và SHA-256. Tổng hợp dung lượng bản dư và xuất CSV.

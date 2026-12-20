@@ -81,6 +81,7 @@ Bên cạnh mục tiêu sản phẩm, SmartFile là dự án học cách **đán
 
 ## 7. Trạng thái hiện tại & Tài liệu liên quan
 
+- **Trạng thái v0.9.0** — Thư viện có bảng tổng quan, đánh dấu yêu thích và lịch sử theo từng thư mục gốc. Giao diện lưu thiết bị AI và tùy chọn riêng tư trên máy. Người dùng có thể ngừng ghi hoặc xóa lịch sử mà vẫn giữ các đánh dấu. [Báo cáo](docs/reports/RELEASE_v0.9.0.md).
 - **Trạng thái v0.8.0** — Tách bản trùng theo byte khỏi tài liệu có văn bản tương tự. Người dùng chọn bản trùng cần chuyển và xác nhận đường dẫn. Tài liệu gần giống chỉ hỗ trợ đối chiếu. [Báo cáo](docs/reports/RELEASE_v0.8.0.md).
 - **Trạng thái v0.7.0** — Người dùng lưu cấu trúc riêng cho từng thư viện và duyệt tên cùng đường dẫn trước khi chuyển tệp. Khi chuyển, SmartFile giữ mã tệp và cập nhật nhãn theo đường dẫn mới. Cấu trúc, nhãn thủ công và lịch sử thao tác cần được sao lưu riêng vì không thể khôi phục đầy đủ bằng cách quét tài liệu. [Báo cáo v0.7.0](docs/reports/RELEASE_v0.7.0.md).
 - **Trạng thái v0.6.0** — Giao diện Tkinter và CLI dùng chung các dịch vụ tìm kiếm, nhãn và AI cục bộ. Tóm tắt và phân loại dùng tệp đã chọn. Hỏi đáp truy hồi từ thư mục đang hoạt động. Người dùng kiểm tra nguồn và quyết định nhãn nào được ghi. [Báo cáo v0.6.0](docs/reports/RELEASE_v0.6.0.md).
