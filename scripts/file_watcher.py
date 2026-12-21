@@ -11,8 +11,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 LOG_DIR = PROJECT_ROOT / "experiments" / "logs"
 LOG_FILE = LOG_DIR / "activity.log"
 
-LOG_DIR.mkdir(parents=True, exist_ok=True)
-
 
 # 2. Danh sách thư mục bỏ qua
 IGNORE_DIRS = {
@@ -23,18 +21,6 @@ IGNORE_DIRS = {
     "logs",
     ".vscode"
 }
-
-
-# 3. Cấu hình ghi nhật ký
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s | %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-    handlers=[
-        logging.FileHandler(LOG_FILE, encoding="utf-8"),
-        logging.StreamHandler()
-    ]
-)
 
 
 # 4. Xử lý sự kiện
@@ -70,6 +56,19 @@ class ActivityHandler(FileSystemEventHandler):
 
 # 5. Khởi chạy chương trình
 def main():
+    import argparse
+    argparse.ArgumentParser(description="Ghi nhật ký thay đổi trong dự án SmartFile.").parse_args()
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    # 3. Cấu hình ghi nhật ký
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+        handlers=[
+            logging.FileHandler(LOG_FILE, encoding="utf-8"),
+            logging.StreamHandler()
+        ]
+    )
     observer = Observer()
     handler = ActivityHandler()
 

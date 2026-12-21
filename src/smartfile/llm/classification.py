@@ -53,7 +53,12 @@ def _clean(text):
 
 
 def _match(text, phrase):
-    return re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", text, re.I)
+    for hit in re.finditer(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", text, re.I):
+        before = text[max(0, hit.start()-64):hit.start()]
+        if not re.search(r"\b(?:(?:không|chưa|chẳng) (?:phải(?: là)?|là|có)|"
+                         r"not(?: an?)?|no)\s+(?:(?:một|bản|loại)\s+)*[“\"']?$", before, re.I):
+            return hit
+    return None
 
 
 def _sample(text):

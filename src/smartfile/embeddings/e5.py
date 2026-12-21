@@ -65,11 +65,13 @@ class E5Encoder:
         if self.model.config.hidden_size != DIMENSION:
             raise ValueError("Sai kích thước vector của multilingual-e5-small.")
 
-    def _encode(self, texts):
+    def _encode(self, texts, *, query=False):
         import torch
 
         batch = self.tokenizer(texts, padding=True, truncation=False, return_tensors="pt")
         if batch["input_ids"].shape[1] > MAX_TOKENS:
+            if query:
+                raise ValueError("Câu hỏi vượt 512 token E5 tính cả tiền tố. Hãy rút ngắn câu hỏi.")
             raise ValueError("Vượt 512 token gồm tiền tố và token đặc biệt. Hãy chia đoạn ngắn hơn.")
         batch = batch.to(self.device)
         with torch.inference_mode():
@@ -77,7 +79,7 @@ class E5Encoder:
             return pool(hidden, batch["attention_mask"]).cpu()
 
     def encode_query(self, text: str):
-        return self._encode([prepare(text, query=True)])[0]
+        return self._encode([prepare(text, query=True)], query=True)[0]
 
     def encode_passages(self, texts: list[str], batch_size: int = 4):
         import torch

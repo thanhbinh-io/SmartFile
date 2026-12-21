@@ -109,6 +109,8 @@ def main() -> int:
                     print(f"    {size} | Sửa lần cuối: {date}")
                 if hit.snippet:
                     print(f"    {hit.snippet}")
+                if hit.metadata_only:
+                    print("    Chỉ có thông tin tệp. Chưa lập chỉ mục nội dung.")
                 if hit.read_error:
                     print("    Chưa đọc được nội dung. Kiểm tra tệp và quét lại.")
         else:

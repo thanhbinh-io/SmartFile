@@ -1,5 +1,12 @@
 # SmartFile — Lịch sử thay đổi
 
+## [0.9.1] — Đang kiểm thử
+
+- Kiểm tra thư viện đang chọn khi đồng bộ nền, lưu nhận diện cho lần đổi hoa/thường và cho phép hoàn tác từng mục độc lập.
+- Sửa bộ lọc định lượng và giữ ranh giới dòng PDF. Tách câu trích trực tiếp khỏi bản nháp Qwen.
+- Bổ sung định vị theo ID, xử lý trạng thái khi đóng ứng dụng, màu tối và phím tắt. Giữ Qwen trong từng phiên chat.
+- Áp dụng giới hạn đọc 64 MiB và hiển thị rõ khi chỉ có thông tin tệp. Xem [ghi chú kiểm thử](docs/reports/RELEASE_v0.9.1.md).
+
 ## [0.9.0]
 
 - Mở trang Tổng quan để xem thống kê, biểu đồ định dạng và các tệp mới chỉnh sửa.

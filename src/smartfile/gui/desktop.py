@@ -98,6 +98,12 @@ def paint(widget, dark):
     values = dict(attrs)
     if dark:
         for key, value in attrs.items():
+            if value.lower() in {"systemwindowtext", "systembuttontext", "systemmenutext"}:
+                values[key] = DARK[INK]
+                continue
+            if value.lower() in {"systemwindow", "systembuttonface", "systemmenu"}:
+                values[key] = DARK[WHITE]
+                continue
             if key == "foreground" and value == WHITE:
                 continue
             if key == "foreground" and value == ACCENT:
@@ -167,6 +173,17 @@ def icon(c, kind, color, x=13, y=13):
         line(-3, 4, 2, 4)
 
 
+def percentages(counts):
+    total = sum(counts)
+    if not total:
+        return [0] * len(counts)
+    values = [100 * n // total for n in counts]
+    order = sorted(range(len(counts)), key=lambda i: 100 * counts[i] % total, reverse=True)
+    for i in order[:100-sum(values)]:
+        values[i] += 1
+    return values
+
+
 class Desktop:
     def setup(self):
         w = self.win
@@ -184,6 +201,7 @@ class Desktop:
         self.styles.theme_use("clam")
         w.bind_all("<Map>", self.mapped, add="+")
         w.bind("<Control-k>", self.quick)
+        w.bind("<Control-K>", self.quick)
         w.bind("<Control-comma>", lambda e: self.preferences())
         side = tk.Frame(w, bg=NAV, width=206)
         side.pack(side="left", fill="y")
@@ -195,10 +213,25 @@ class Desktop:
         logo.create_line(32, 37, 47, 37, fill=WHITE, width=2)
         logo.create_line(31, 42, 41, 42, fill=WHITE, width=2)
         logo.create_text(67, 36, text="SmartFile", anchor="w", font=(FONT, 17, "bold"), fill=WHITE)
-        compact = w.winfo_screenheight() < 780
+        compact = True
+        headings, icons = [], []
+
+        def resize(event):
+            nonlocal compact
+            if event.widget != side or compact == (event.height < 740):
+                return
+            compact = event.height < 740
+            for heading in headings:
+                heading.pack_configure(pady=(5 if compact else 13, 5))
+            for picture in icons:
+                picture.pack_configure(pady=2 if compact else 5)
+
+        side.bind("<Configure>", resize)
 
         def group(text):
-            label(side, text, 9, "#9caed2", True).pack(
+            heading = label(side, text, 9, "#9caed2", True)
+            headings.append(heading)
+            heading.pack(
                 anchor="w", padx=21, pady=(5 if compact else 13, 5)
             )
 
@@ -207,6 +240,7 @@ class Desktop:
             row.pack(fill="x", padx=10, pady=1)
             canvas = tk.Canvas(row, width=26, height=26, highlightthickness=0, bg=NAV)
             canvas.pack(side="left", padx=(9, 5), pady=2 if compact else 5)
+            icons.append(canvas)
             icon(canvas, pic, "#d8e4ff")
             name = label(row, title, 10, "#ebf1ff")
             name.pack(side="left")
@@ -241,7 +275,7 @@ class Desktop:
         link("scan", "Quét lại", "sync", self.rescan)
         link("vectors", "Cập nhật vector", "file", self.vectors)
         link("prefs", "Cài đặt", "settings", self.preferences)
-        label(side, "SmartFile    /    0.9.0", 9, "#97aacf").pack(side="bottom", pady=12)
+        label(side, "SmartFile    /    0.9.1", 9, "#97aacf").pack(side="bottom", pady=12)
         main = tk.Frame(w, bg=BG, padx=22, pady=14)
         main.pack(fill="both", expand=True)
         header = tk.Frame(main, bg=BG)
@@ -483,6 +517,7 @@ class Desktop:
                 return
             graph.create_oval(cx - R, cy - R, cx + R, cy + R, fill=self.base, outline="")
             angle = 90
+            shares = percentages([n for _, n in data.formats])
             for i, (ext, n) in enumerate(data.formats):
                 arc = n * 360 / data.count
                 if arc == 360:
@@ -504,7 +539,7 @@ class Desktop:
                 for x, anchor, t, color in (
                     (24, "w", ext, self.ink),
                     (width - 78, "e", str(n), self.ink),
-                    (width - 5, "e", f"{n / data.count:.0%}", self.muted),
+                    (width - 5, "e", f"{shares[i]}%", self.muted),
                 ):
                     graph.create_text(x, y, text=t, anchor=anchor, fill=color, font=(FONT, 10))
             d = R * 0.72

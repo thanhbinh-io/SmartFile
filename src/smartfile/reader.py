@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import unicodedata
 
-from .documents import extract
+from .documents import extract, MetadataOnly
 from .paths import checked_file
 from .scanner import FileInfo
 
@@ -27,9 +27,11 @@ def text_key(text: str) -> str:
 def read_content(root: Path, item: FileInfo) -> Content:
     name = Path(item.relative)
     suffix = name.suffix.lower()
+    path = checked_file(root, item.relative)
     if suffix not in SUPPORTED or (suffix == ".docx" and name.name.startswith("~$")):
         return Content("metadata")
-    path = checked_file(root, item.relative)
+    if item.size > 64 * 1024**2:
+        raise MetadataOnly("Tệp vượt 64 MiB. Chỉ lập chỉ mục tên và đường dẫn.")
     notice = None
     binary = suffix in {".pdf", ".docx"}
     with path.open("rb" if binary else "r", encoding=None if binary else "utf-8-sig") as stream:

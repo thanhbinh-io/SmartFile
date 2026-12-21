@@ -75,13 +75,19 @@ Ba Notebook đã được khởi tạo sẵn trong `notebooks/` (kèm cấu hìn
 ---
 > **Lưu ý riêng tư:** Trước khi chia sẻ mã nguồn hoặc tài liệu dự án, hãy kiểm tra kỹ tên file trong nhật ký, ảnh chụp màn hình và đầu ra (output) của Notebook để tránh lộ thông tin cá nhân hoặc nội bộ.
 
-## SmartFile v0.9.0 · Hướng dẫn nhanh
+## SmartFile v0.9.1 · Hướng dẫn nhanh
 
 SmartFile giúp bạn tìm và đọc tài liệu trên Windows. Giao diện desktop và dòng lệnh dùng chung thư mục đang chọn, chỉ mục SQLite, nhãn và vector E5. Các thao tác tìm kiếm và hỏi đáp chạy tại máy.
 
+### Sau khi cập nhật từ v0.9.0
+
+Dừng watcher cũ. Quét lại từng thư viện trước khi đổi tên bên ngoài SmartFile để ghi nhận diện tệp. Sau đó cập nhật vector. Việc tách dòng trong PDF có thể làm thay đổi các đoạn đã lưu. Nhãn cũ đã mất liên kết trước khi nâng cấp cần đối chiếu thủ công.
+
+Tệp lớn hơn 64 MiB và PDF mã hóa chỉ được lập chỉ mục theo thông tin tệp. Chưa hỗ trợ OCR hoặc nhập mật khẩu. Tài liệu đã chuyển sang thư mục khác trong cùng thư viện vẫn được tính khi quét trùng.
+
 ### Mở ứng dụng
 
-Nếu đã dùng v0.8.0, giữ môi trường ảo, dữ liệu và mô hình hiện tại. Mở PowerShell tại thư mục gốc dự án.
+Nếu đã dùng v0.9.0, giữ môi trường ảo, dữ liệu và mô hình hiện tại. Mở PowerShell tại thư mục gốc dự án.
 
 ```powershell
 & .\.venv\Scripts\python.exe scripts/smartfile_gui.py
@@ -90,7 +96,7 @@ Nếu đã dùng v0.8.0, giữ môi trường ảo, dữ liệu và mô hình hi
 Nếu chưa có môi trường Python, xem phần cài đặt bên dưới. Nếu máy thiếu Tkinter, mở trình cài Python 3.12, chọn Modify và bật Tcl/Tk and IDLE.
 
 1. **Chọn thư mục** để quét tài liệu khi chưa có chỉ mục. Dừng phiên watch cũ trước khi đổi thư mục. Phạm vi mới áp dụng cả cho CLI.
-2. Nhấn **Ctrl+F**, nhập tên hoặc cụm từ. Dùng **Bộ lọc** để giới hạn theo nhãn, dung lượng và ngày sửa. **Esc** ở cửa sổ chính xóa bộ lọc.
+2. Nhấn **Ctrl+F**, nhập tên hoặc cụm từ. Dùng **Bộ lọc** để giới hạn theo nhãn, dung lượng và ngày sửa. **Esc** trên trang danh sách xóa truy vấn, xóa bộ lọc và đặt lại chế độ tìm cùng thứ tự sắp xếp.
 3. Chọn một tệp để đọc đoạn trích. **Chi tiết và nhãn** cho phép gắn hoặc gỡ nhãn. Nhấp đúp để mở tệp được hỗ trợ.
 4. Sau khi sửa tài liệu ngoài phiên watch, chọn **Quét lại** rồi **Cập nhật vector** trước khi tìm theo nghĩa. **F5** đọc lại chỉ mục hiện tại.
 5. Chọn **Ngữ nghĩa** hoặc **Kết hợp**, nhập truy vấn và nhấn Enter. Chọn thứ tự **Liên quan** để xếp theo điểm.
@@ -127,8 +133,8 @@ Thử lần đầu với bản sao tài liệu trong thư viện riêng. Thao t�
 
 1. Mở **Cấu trúc lưu trữ**. Nhập `Thực tập/Báo cáo tuần` và mô tả “Báo cáo tiến độ thực tập”. Nhấn **Cập nhật bản nháp** rồi **Lưu cấu trúc**. Nếu thư mục chưa tồn tại, chọn **Xem trước và tạo** rồi **Xác nhận tạo**.
 2. Chọn tệp ở thư viện, mở **Trợ lý AI → Gợi ý lưu trữ → Đề xuất**. Qwen hỗ trợ nhận diện từ khóa, E5 so sánh nội dung với thư mục. Có thể bật **Chỉ dùng quy tắc** để bỏ qua cả hai mô hình.
-3. Nhấn **Chọn nơi lưu**. Chọn thư mục đã tạo, chỉnh tên nếu cần và giữ nguyên đuôi tệp. Bấm **Xem lại** và đối chiếu hai đường dẫn. Nếu đồng ý, xác nhận để chuyển tệp gốc. Tệp và nhãn tại đích có thể khiến thao tác bị chặn.
-4. Để quay lại, mở **Trợ lý AI → Lịch sử di chuyển → Hoàn tác lần gần nhất**. Kiểm tra đường dẫn rồi xác nhận. Nếu nội dung đã thay đổi hoặc đường dẫn cũ bị chiếm, kiểm tra thủ công trước khi tiếp tục.
+3. Nhấn **Chọn nơi lưu**. Với tệp tại gốc, có thể chọn dấu `.` để giữ nguyên thư mục hoặc dùng **Đổi tên tại gốc**. Chọn thư mục đã tạo, chỉnh tên nếu cần và giữ nguyên đuôi tệp. Bấm **Xem lại** và đối chiếu hai đường dẫn. Nếu đồng ý, xác nhận để chuyển tệp gốc. Tệp và nhãn tại đích có thể khiến thao tác bị chặn.
+4. Để quay lại, mở **Trợ lý AI → Lịch sử di chuyển → Hoàn tác mục đã chọn**. Kiểm tra đường dẫn rồi xác nhận. Nếu nội dung đã thay đổi hoặc đường dẫn cũ bị chiếm, kiểm tra thủ công trước khi tiếp tục.
 
 ### Dòng lệnh
 
@@ -146,7 +152,7 @@ Thử lần đầu với bản sao tài liệu trong thư viện riêng. Thao t�
 
 ### Môi trường trên Windows
 
-Chạy PowerShell tại thư mục gốc dự án. Nếu môi trường của bạn đã chạy được v0.8.0, đặt biến `$python` và bỏ qua các lệnh cài đặt.
+Chạy PowerShell tại thư mục gốc dự án. Nếu môi trường của bạn đã chạy được v0.9.0, đặt biến `$python` và bỏ qua các lệnh cài đặt.
 
 ```powershell
 if (-not (Test-Path .\.venv\Scripts\python.exe)) { py -3.12 -m venv .venv }
@@ -166,6 +172,14 @@ Với môi trường mới, cài bộ đọc và theo dõi tệp. Dòng cuối c
 ```powershell
 & $python scripts/embedding_demo.py --download
 ```
+
+Nếu cài mới trên cấu hình thử nghiệm RTX 2050 với CUDA 12.6, có thể thay dòng cài PyTorch CPU bằng lệnh sau.
+
+```powershell
+& $python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cu126
+```
+
+Cài thêm `psutil` bằng `& $python -m pip install psutil` để xem RAM. Các tệp YAML trong `configs/` phục vụ thực nghiệm. Dùng Cài đặt trong giao diện và tham số CLI để chọn thiết bị.
 
 ### Hỏi Qwen
 
@@ -274,4 +288,4 @@ Lặp `--ext` để chọn nhiều định dạng, lặp `--tag` để yêu cầ
 & $python -m unittest discover -s tests/unit -p "test_sprint*.py" -v
 ```
 
-Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.9.0](docs/reports/RELEASE_v0.9.0.md).
+Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.9.1](docs/reports/RELEASE_v0.9.1.md).

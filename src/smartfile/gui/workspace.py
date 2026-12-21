@@ -45,17 +45,17 @@ def settings(values=None):
 @contextmanager
 def session(root, write=False):
     with repository.connect() as db:
-        db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+        setup = db.execute("""SELECT count(*) FROM sqlite_master WHERE type='table'
+                              AND name IN ('desktop_items','desktop_queries')""").fetchone()[0] < 2
+        db.execute("BEGIN IMMEDIATE" if write or setup else "BEGIN")
         row = db.execute("SELECT id,path FROM roots WHERE active=1").fetchone()
         if not row or Path(row[1]) != root:
             raise ValueError("Thư viện đã thay đổi. Nhấn F5 để tải lại.")
-        if not db.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='desktop_items'"
-        ).fetchone():
-            db.execute("""CREATE TABLE desktop_items(
+        if setup:
+            db.execute("""CREATE TABLE IF NOT EXISTS desktop_items(
                 file_id INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
                 favorite INTEGER DEFAULT 0, opened INTEGER)""")
-            db.execute("""CREATE TABLE desktop_queries(id INTEGER PRIMARY KEY,
+            db.execute("""CREATE TABLE IF NOT EXISTS desktop_queries(id INTEGER PRIMARY KEY,
                 root_id REFERENCES roots(id) ON DELETE CASCADE, query TEXT, mode TEXT,
                 UNIQUE(root_id,query,mode))""")
         yield db, row[0]

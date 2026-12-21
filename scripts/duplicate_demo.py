@@ -17,9 +17,13 @@ def create():
 
 
 if __name__=="__main__":
+    import argparse
     import sys
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--activate", action="store_true", help="Quét và chọn thư viện mẫu")
+    args = parser.parse_args()
     root = create()
-    if "--activate" in sys.argv:
+    if args.activate:
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"src"))
         from smartfile import folders, service
         (root/"Bản sao").mkdir()

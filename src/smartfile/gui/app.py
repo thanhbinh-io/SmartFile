@@ -155,6 +155,7 @@ class App(Desktop):
         self.tree.bind("<Return>", lambda e: self.open())
         self.tree.bind("<Double-1>", lambda e: self.open() if self.tree.identify_row(e.y) else None)
         win.bind("<Control-f>", self.focus)
+        win.bind("<Control-F>", self.focus)
         win.bind("<F5>", self.refresh)
         win.bind("<Escape>", self.reset)
         win.protocol("WM_DELETE_WINDOW", self.close)
@@ -412,6 +413,7 @@ class App(Desktop):
                     dict(self.filters),
                     self.prefs.device,
                     self.page,
+                    self.pick_id,
                 ),
             )
         )
@@ -450,7 +452,7 @@ class App(Desktop):
             self.detail.configure(text=error)
             return
         self.root = page.root
-        self.notice.configure(text="Ctrl+F   Tìm kiếm     ·     Esc   Xóa lọc     ·     F5   Tải lại")
+        self.notice.configure(text="Ctrl+F   Tìm kiếm     ·     Esc   Đặt lại tìm kiếm     ·     F5   Tải lại")
         try:
             self.stars, self.recent = ws.lists(self.root)
         except Exception as exc:
@@ -524,11 +526,13 @@ class App(Desktop):
             b.configure(state="normal" if h else "disabled")
         self.title.configure(text=h.path.name if h else "Tìm theo tên, đường dẫn hoặc nội dung")
         snippet = (h.snippet or "") if h else ""
+        if h and h.metadata_only:
+            snippet = "Chỉ có thông tin tệp. Chưa lập chỉ mục nội dung."
         snippet = mg.preview(snippet, self.query.get())
         self.detail.configure(
             text=(snippet or ("Lỗi đọc nội dung" if h.read_error else str(h.path)))
             if h
-            else "Ctrl+F để tìm nhanh   ·   Esc để xóa lọc"
+            else "Ctrl+F để tìm nhanh   ·   Esc để đặt lại tìm kiếm"
         )
 
     def open(self, folder=False):
@@ -550,9 +554,13 @@ class App(Desktop):
             self.notice.configure(text=f"Không lưu lịch sử · {exc}")
 
     def close(self):
-        if self.busy:
+        running = any(getattr(getattr(child, "_job_owner", None), "running", False)
+                      for child in self.win.winfo_children())
+        if self.busy or running:
+            self.notice.configure(text="Vui lòng chờ tác vụ hoàn tất trước khi đóng.")
             self.win.bell()
             return
+        self.progress.stop()
         self.requests.put(None)
         self.win.after_cancel(self.metric_id)
         self.win.after_cancel(self.poll_id)
