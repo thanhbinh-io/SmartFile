@@ -34,8 +34,20 @@ def options(kind, values):
     return opts
 
 
-def search(query, kind, order, mode, values, device="auto", collection="files"):
+def search(query, kind, order, mode, values, device="auto", collection="files", pick_id=None):
     root = library.active()
+    if pick_id is not None:
+        from .. import repository
+
+        with repository.connect() as db:
+            row = db.execute("""SELECT f.* FROM files f JOIN roots r ON f.root_id=r.id
+                                WHERE r.active=1 AND r.path=? AND f.id=?""",
+                             (str(root), pick_id)).fetchone()
+        if not row or row["relative_path"] != query:
+            raise ValueError("Tệp đã đổi vị trí hoặc thư viện đã đổi. Hãy tải lại.")
+        hit = SearchHit(pick_id, root / query, "name", None, row["read_state"] == "error",
+                        row["size_bytes"], row["modified_ns"], row["read_state"] == "metadata")
+        return Results(root, [hit], False)
     selected = None
     if collection in ("stars", "recent"):
         from .workspace import lists

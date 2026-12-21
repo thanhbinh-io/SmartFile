@@ -66,7 +66,20 @@ def _safe_prompt(text):
 
 def _pieces(body):
     # Giữ các dòng ngắn liền nhau (ví dụ tiêu đề cột và giá trị ô trong DOCX).
-    return [s.strip() for s in re.split(r"(?<=[.!?。！？])\s+|\n[ \t]*\n+", body) if s.strip()]
+    pieces = []
+    start = 0
+    for split in re.finditer(r"(?<=[.!?。！？])\s+|\n[ \t]*\n+", body):
+        line_start = max(start, body.rfind("\n", start, split.start()) + 1)
+        line = body[line_start:split.start()]
+        if re.fullmatch(r"\s*\d+(?:\.\d+)*\.", line) and "\n" not in split.group():
+            continue
+        part = body[start:split.start()].strip()
+        if part:
+            pieces.append(part)
+        start = split.end()
+    if body[start:].strip():
+        pieces.append(body[start:].strip())
+    return pieces
 
 
 def _units(body, tokenizer):

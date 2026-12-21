@@ -42,7 +42,8 @@ def add(items, path, note=""):
 
 
 def remove(items, path):
-    return {p: note for p, note in items.items() if p != path and not p.startswith(path + "/")}
+    return {p: note for p, note in items.items() if p.casefold() != path.casefold()
+            and not p.casefold().startswith(path.casefold() + "/")}
 
 
 def validate(items):

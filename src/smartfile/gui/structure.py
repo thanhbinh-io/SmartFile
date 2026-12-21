@@ -157,7 +157,8 @@ class Editor:
         note = self.note.get("1.0", "end-1c").strip()
         if not path and not note:
             return False
-        return path not in self.items or self.items[path] != note
+        key = next((p for p in self.items if p.casefold() == path.casefold()), None)
+        return key is None or self.items[key] != note
 
     def save(self):
         if self.pending():
@@ -189,7 +190,7 @@ class Editor:
         label(pop, f"Tạo {len(plan.missing)} thư mục trong thư viện", 13, bold=True).pack(anchor="w")
         label(pop, str(self.root), color=MUTED, wraplength=540, justify="left").pack(anchor="w", pady=6)
         from tkinter.scrolledtext import ScrolledText
-        view = ScrolledText(pop, width=60, height=12, font=(FONT, 10), relief="flat", bg=BG, wrap="word")
+        view = ScrolledText(pop, width=60, height=12, font=(FONT, 10), relief="flat", bg=BG, fg=INK, wrap="word")
         view.pack(fill="both", expand=True, pady=8)
         view.insert("1.0", "\n".join(plan.missing))
         view.configure(state="disabled")

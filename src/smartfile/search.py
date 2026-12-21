@@ -15,6 +15,7 @@ class SearchHit:
     read_error: bool
     size_bytes: int | None = None
     modified_ns: int | None = None
+    metadata_only: bool = False
 
     @property
     def by_name(self) -> bool:
@@ -52,6 +53,6 @@ def find(query: str = "", **options) -> list[SearchHit]:
         results.append(SearchHit(
             row["id"], Path(row["path"]) / row["relative_path"],
             kinds[row["priority"]], snippet, row["read_state"] == "error",
-            row["size_bytes"], row["modified_ns"]
+            row["size_bytes"], row["modified_ns"], row["read_state"] == "metadata"
         ))
     return results

@@ -1,4 +1,5 @@
 """Hỏi đáp trên Context của Sprint 13. Chỉ xuất nội dung đối chiếu được."""
+from collections import Counter
 from dataclasses import dataclass
 import json
 import re
@@ -51,6 +52,8 @@ def _assignments(question, sources):
             if _norm(lines[pos + 1]) not in {"người phụ trách", "người thực hiện", "phụ trách"}:
                 continue
             cells = lines[pos + 2:]
+            if len(cells) % 2 and cells[-1].endswith((".", "!", "?")):
+                cells = cells[:-1]
             if len(cells) % 2 or not all(cells):
                 continue
             for title, who in zip(cells[::2], cells[1::2]):
@@ -70,9 +73,18 @@ def _relevant(question, text):
     # Một câu trùng chủ đề nhưng thiếu số lượng chưa trả lời được câu hỏi định lượng.
     if re.search(r"\b(bao nhiêu|mấy)\b", _norm(question)):
         quantities = _words("một hai ba bốn năm sáu bảy tám chín mười trăm nghìn triệu tỷ")
-        if not (seen - _words(question)) & quantities and not any(
-                w.isdigit() for w in seen - _words(question)):
+        def counts(value):
+            return Counter(w for w in re.findall(r"[^\W_]+", _norm(value))
+                           if w.isdigit() or w in quantities)
+        extra = counts(text) - counts(question)
+        if not extra:
             return False
+        # Đối chiếu đơn vị, tránh lấy số tuần hoặc ngày thay số buổi.
+        unit = re.search(r"\b(?:bao nhiêu|mấy)\s+(\w+)", _norm(question))
+        if unit and unit[1] not in {"trong", "vào", "tại", "ở", "cho", "về", "là"}:
+            if not any(re.search(r"\b" + re.escape(n) + r"\s+" + re.escape(unit[1]) + r"\b",
+                                 _norm(text)) for n in extra):
+                return False
     return (bool(terms) and len(terms & seen) * 2 >= len(terms)
             and all(t in seen for t in terms if t.isdigit()))
 
@@ -126,6 +138,35 @@ def _from_table(rows):
     return "Theo bảng phân công", text, (i,)
 
 
+def _direct_quote(question, sources):
+    """Chỉ chọn nguyên câu duy nhất bắt đầu bằng đủ cụm từ được hỏi."""
+    match = re.fullmatch(r"(.+) (gì|khi nào)", _norm(question).rstrip(" ?"))
+    if not match or len(match[1].split()) < 4:
+        return None
+    prefix = match[1] + " "
+    candidates = []
+    for i, hit in enumerate(sources, 1):
+        for sentence in re.split(r"(?<=[.!?])\s+|\n+", hit.excerpt):
+            quote = sentence.strip()
+            value = _norm(quote)
+            if not value.startswith(prefix):
+                continue
+            if (not quote.endswith(".") or len(quote) > 400
+                    or re.search(r"[\[\]<>?]|\.\.\.", quote)):
+                return None
+            tail = value[len(prefix):].rstrip(".")
+            if not tail or re.search(r"\b(?:không|chưa|gì|khi nào)\b", tail):
+                return None
+            if match[2] == "khi nào" and not re.match(
+                    r"(sau|trước|trong|lúc|vào|ngày|tháng|năm|khi)\s+\S", tail):
+                return None
+            candidates.append((i, quote))
+    if len(candidates) == 1:
+        i, quote = candidates[0]
+        return "SmartFile trích trực tiếp từ nguồn", f"{quote} [S{i}]", (i,), True
+    return None
+
+
 def _select(question, sources, draft):
     verified = _verified(draft, question, sources)
     if verified:
@@ -140,6 +181,9 @@ def _select(question, sources, draft):
             i, quote = matches[0]
             return "SmartFile đối chiếu nguyên câu", f"{quote} [S{i}]", (i,), True
 
+    direct = _direct_quote(question, sources)
+    if direct:
+        return direct
     # Phần này chỉ in đoạn liên quan để tự đối chiếu, không gán nguồn cho bản nháp.
     related = tuple(i for i, h in enumerate(sources, 1) if _relevant(question, h.excerpt))
     if related:

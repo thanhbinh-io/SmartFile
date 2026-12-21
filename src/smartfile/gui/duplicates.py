@@ -16,6 +16,7 @@ class Review:
         self.result = None
         self.running = False
         w = self.win = tk.Toplevel(app.win, bg=BG, padx=20, pady=16)
+        w._job_owner = self
         w.title("SmartFile   •   Kiểm tra trùng lặp")
         w.geometry(f"{min(1080,w.winfo_screenwidth()-50)}x{min(704,w.winfo_screenheight()-90)}")
         w.minsize(850, 510)
@@ -86,7 +87,7 @@ class Review:
                 messagebox.showerror("SmartFile",error,parent=self.win)
             if moving:
                 if not error:
-                    messagebox.showinfo("Đã chuyển",f"{len(value)} tệp. Hoàn tác từng tệp trong Trợ lý AI → Lịch sử di chuyển.",parent=self.win)
+                    messagebox.showinfo("Đã chuyển",f"{len(value)} tệp. Bản sao vẫn nằm trong thư viện nên vẫn được đếm. Hoàn tác từng tệp trong Trợ lý AI → Lịch sử di chuyển.",parent=self.win)
                 self.app.refresh()
                 self.scan()
             elif not error:
@@ -111,7 +112,7 @@ class Review:
             return
         self.mode = mode
         for i,b in enumerate(self.tabs):
-            b.configure(bg=NAV if i==mode else WHITE,fg=WHITE if i==mode else INK)
+            b.configure(bg=NAV if i==mode else self.app.paper,fg=WHITE if i==mode else self.app.ink)
         for child in self.footer.winfo_children():
             child.destroy()
         self.status.configure(text=f"{r.checked} mục  ·  {len(r.groups)} nhóm trùng  ·  "
@@ -168,7 +169,7 @@ class Review:
         pop.title("Đối chiếu văn bản trong chỉ mục")
         pop.transient(self.win)
         label(pop,f"A   {a.rel}\nB   {b.rel}",bold=True,justify="left",wraplength=740).pack(anchor="w",padx=12,pady=10)
-        view = ScrolledText(pop,width=90,height=24,wrap="word",padx=12,pady=10)
+        view = ScrolledText(pop,bg=BG,fg=INK,width=90,height=24,wrap="word",padx=12,pady=10)
         view.pack(fill="both",expand=True)
         view.tag_configure("+",foreground=ACCENT)
         view.tag_configure("-",foreground="#9a3f32")

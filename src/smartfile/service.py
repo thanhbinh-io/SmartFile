@@ -9,11 +9,15 @@ from .search import find as find
 
 
 def _records(report: ScanReport) -> Iterator[tuple[FileInfo, Content]]:
-    for item in report.files:
+    for item in report.files.copy():
         try:
             content = read_content(report.root, item)
             if content.notice:
                 report.notices[item.relative] = content.notice
+        except FileNotFoundError:
+            report.files.remove(item)
+            report.skipped += 1
+            continue
         except MetadataOnly as exc:
             report.notices[item.relative] = str(exc)
             content = Content("metadata")
@@ -23,10 +27,10 @@ def _records(report: ScanReport) -> Iterator[tuple[FileInfo, Content]]:
         yield item, content
 
 
-def index(folder: Path, *, preview: bool = False) -> ScanReport:
+def index(folder: Path, *, preview: bool = False, activate: bool = True) -> ScanReport:
     report = scan(folder)
     if not preview:
-        repository.save(report, _records(report))
+        repository.save(report, _records(report), activate=activate)
     return report
 
 

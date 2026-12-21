@@ -6,7 +6,7 @@ from pathlib import Path, PurePosixPath
 import sqlite3
 
 from .filters import Filters
-from .paths import checked_root, search_key, state_dir
+from .paths import checked_file, checked_root, search_key, state_dir
 from .reader import Content
 from .scanner import FileInfo, ScanReport
 
@@ -56,13 +56,66 @@ def connect(*, create=False):
         db.close()
 
 
+def _identity(root, item):
+    try:
+        st = checked_file(root, item.relative).stat()
+    except FileNotFoundError:
+        raise
+    except (ValueError, OSError):
+        return None
+    if not st.st_ino or (st.st_size, st.st_mtime_ns) != (item.size, item.modified_ns):
+        return None
+    return f"{st.st_dev}/{st.st_ino}/{getattr(st, 'st_birthtime_ns', 0)}"
+
+
+def _case_change(db, rid, root, item, sig, current, labels):
+    """Chỉ giữ ID khi xác định được đúng tệp và không có xung đột."""
+    new = item.relative
+    rows = db.execute("""SELECT f.id,f.relative_path,i.signature,f.size_bytes,f.modified_ns
+        FROM files f LEFT JOIN file_identity i ON f.id=i.file_id
+        WHERE f.root_id=? AND f.path_key=?""", (rid, search_key(new))).fetchall()
+    if len(rows) != 1:
+        return None
+    fid, old, previous, size, modified = rows[0]
+    if old in current or old.lower() != new.lower() or not sig or sig != previous:
+        return None
+    if (size, modified) != (item.size, item.modified_ns):
+        return None
+    try:
+        old_path = checked_file(root, old)
+    except FileNotFoundError:
+        pass
+    except (ValueError, OSError):
+        return None
+    else:
+        if old_path.relative_to(root).as_posix() != new:
+            return None
+    if labels:
+        if db.execute("""SELECT 1 FROM labels.file_tags JOIN labels.tags ON tag_id=tags.id
+                         WHERE root=? AND relative_path=?""", (str(root), new)).fetchone():
+            raise ValueError("Đích đổi tên còn nhãn cũ. Hãy kiểm tra nhãn trước khi quét.")
+        db.execute("""UPDATE labels.file_tags SET relative_path=? WHERE relative_path=?
+                      AND tag_id IN (SELECT id FROM labels.tags WHERE root=?)""",
+                   (new, old, str(root)))
+    db.execute("UPDATE files SET relative_path=? WHERE id=?", (new, fid))
+    return old
+
+
 def save(report: ScanReport, records: Iterable[tuple[FileInfo, Content]],
-         *, touched: set[str] | None = None) -> None:
+         *, activate: bool = True, touched: set[str] | None = None) -> None:
     """Quét toàn bộ nếu touched là None, ngược lại chỉ đối chiếu các đường dẫn đã nhận."""
     root = str(report.root)
     with connect(create=touched is None) as db:
+        label_path = state_dir() / "tags.sqlite3"
+        labels = label_path.is_file()
+        if labels:
+            db.execute("ATTACH DATABASE ? AS labels", (str(label_path),))
         db.execute("BEGIN IMMEDIATE")
-        if touched is None:
+        db.execute("""CREATE TABLE IF NOT EXISTS file_identity(
+            file_id INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
+            signature TEXT NOT NULL)""")
+        db.execute("CREATE INDEX IF NOT EXISTS file_key ON files(root_id,path_key)")
+        if touched is None and activate:
             db.execute("UPDATE roots SET active=0 WHERE active=1")
             db.execute("""INSERT INTO roots(path,active) VALUES(?,1)
                           ON CONFLICT(path) DO UPDATE SET active=1""", (root,))
@@ -76,19 +129,38 @@ def save(report: ScanReport, records: Iterable[tuple[FileInfo, Content]],
             )}
         else:
             previous = touched.copy()
+        current = {item.relative for item in report.files}
+        missing = set()
         for item, content in records:
+            try:
+                sig = _identity(report.root, item)
+            except FileNotFoundError:
+                missing.add(item.relative)
+                report.skipped += 1
+                continue
+            if touched is not None or item.relative not in previous:
+                old = _case_change(db, rid, report.root, item, sig, current, labels)
+                if old is not None:
+                    previous.discard(old)
             previous.discard(item.relative)
-            db.execute("""
+            saved = db.execute("""
                 INSERT INTO files(root_id,relative_path,name_key,path_key,size_bytes,modified_ns,
                                   read_state,body,body_key)
                 VALUES (?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(root_id,relative_path) DO UPDATE SET
                 size_bytes=excluded.size_bytes, modified_ns=excluded.modified_ns,
-                read_state=excluded.read_state, body=excluded.body, body_key=excluded.body_key
+                read_state=excluded.read_state, body=excluded.body, body_key=excluded.body_key RETURNING id
             """, (rid, item.relative, search_key(PurePosixPath(item.relative).name),
                   search_key(item.relative), item.size, item.modified_ns,
                   content.state, content.body, content.key))
 
+            fid = saved.fetchone()[0]
+            if sig:
+                db.execute("INSERT OR REPLACE INTO file_identity VALUES(?,?)", (fid, sig))
+            else:
+                db.execute("DELETE FROM file_identity WHERE file_id=?", (fid,))
+        if missing:
+            report.files[:] = [item for item in report.files if item.relative not in missing]
         # Giữ đường dẫn cũ nếu lần quét này không kiểm tra được nhánh đó.
         for rel in previous:
             if (rel in report.errors or

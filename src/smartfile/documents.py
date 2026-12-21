@@ -19,7 +19,8 @@ def _pdf(stream: BinaryIO) -> tuple[str, str | None]:
     parts = []
     empty = 0
     for page in pdf.pages:
-        text = " ".join((page.extract_text() or "").split())
+        text = "\n".join(" ".join(line.split()) for line in
+                         (page.extract_text() or "").splitlines() if line.strip())
         if text:
             parts.append(text)
         else:

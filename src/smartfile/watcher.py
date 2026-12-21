@@ -68,7 +68,7 @@ def _check_root(root: Path, identity: os.stat_result) -> None:
 def sync(root: Path, names: set[str] | None) -> ScanReport:
     """Đối chiếu trạng thái cuối. Một lần đổi tên dùng cùng một giao dịch."""
     if names is None:
-        return service.index(root)
+        return service.index(root, activate=False)
     report = ScanReport(root)
     seen = set()
     for rel in sorted(names):
@@ -80,7 +80,7 @@ def sync(root: Path, names: set[str] | None) -> ScanReport:
             continue
         except (ValueError, NotADirectoryError):
             # Đổi loại tệp, liên kết hoặc sự kiện thư mục không rõ loại.
-            return service.index(root)
+            return service.index(root, activate=False)
         except OSError as exc:
             report.errors[rel] = str(exc)
             continue
@@ -91,7 +91,7 @@ def sync(root: Path, names: set[str] | None) -> ScanReport:
     return report
 
 
-def _monitor(root, stop, notify, delay, retry):
+def _monitor(root, stop, notify, delay, retry, activate):
     identity = root.stat()
     changes = Changes(root)
     if os.name == "nt":
@@ -106,7 +106,7 @@ def _monitor(root, stop, notify, delay, retry):
     observer.start()
     try:
         # Lắng nghe trước khi quét để không bỏ sót thay đổi lúc khởi động.
-        report = sync(root, None)
+        report = service.index(root, activate=activate)
         notify(f"Đang theo dõi {root} | Tệp: {len(report.files)} | Lỗi: {len(report.errors)} | Lưu ý: {len(report.notices)}")
         retry_at = monotonic() + retry if report.errors else None
         while not stop.is_set():
@@ -143,11 +143,18 @@ def watch_folder(folder: Path, *, stop=None, notify=None, delay=0.35,
         stop = Event()
     if notify is None:
         notify = lambda message: print(message, flush=True)
+    started = False
+
+    def progress(message):
+        nonlocal started
+        started = True
+        notify(message)
+
     while not stop.is_set():
         try:
             if checked_root(root) != root:
                 raise OSError("Đường dẫn gốc đã đổi.")
-            _monitor(root, stop, notify, delay, retry)
+            _monitor(root, stop, progress, delay, retry, not started)
         except (OSError, ValueError, sqlite3.OperationalError) as exc:
             notify(f"Tạm dừng đồng bộ, sẽ thử lại sau {reconnect:g} giây. {exc}")
             stop.wait(reconnect)

@@ -15,10 +15,16 @@ class Output:
     history: tuple = ()
 
 
-def chat(question, history=(), device="auto"):
+def chat(question, history=(), device="auto", cache=None):
     question = question.strip()
     local.validate(question, 128)
-    llm = local.LocalLLM(device=device)
+    llm = cache.get(device) if cache is not None else None
+    if llm is None:
+        if cache is not None:
+            cache.clear()
+        llm = local.LocalLLM(device=device)
+        if cache is not None:
+            cache[device] = llm
     result = llm.ask(question, history=history[-local.HISTORY:], max_new_tokens=128)
     turns = (*history, (question, result.text))[-local.HISTORY:]
     note = " · Chạm giới hạn sinh" if result.capped else ""

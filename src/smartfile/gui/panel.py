@@ -82,10 +82,12 @@ class Panel:
     def __init__(self, app):
         self.app, self.hit, self.root = app, app.current(), app.root
         self.history, self.queue = (), Queue()
+        self.chat_cache = {}
         self.running = self.saved = False
         self.questions = {"rag": "", "chat": ""}
         self.mode = None
         w = self.win = tk.Toplevel(app.win, bg=BG)
+        w._job_owner = self
         w.title("SmartFile  ·  Trợ lý AI")
         w.transient(app.win)
         width = min(1040, w.winfo_screenwidth() - 40)
@@ -194,6 +196,8 @@ class Panel:
             return
         if self.mode in self.questions:
             self.questions[self.mode] = self.entry.get()
+        if key != "chat":
+            self.chat_cache.clear()
         self.mode = key
         title, action, hint = MODES[key]
         for k, b in self.nav.items():
@@ -225,6 +229,8 @@ class Panel:
             )
             self.option.pack(side="left", fill="x", expand=True)
         self.scope.configure(text=scope)
+        if key == "organize" and self.hit and self.hit.path.parent == self.root:
+            button(self.extra, "Đổi tên tại gốc", lambda: self.edit_move(None)).pack(side="right")
         if key == "chat" and self.history:
             self.render([(k, v) for q, t in self.history for k, v in (("Bạn", q), ("Qwen", t))])
         else:
@@ -249,7 +255,7 @@ class Panel:
         elif self.mode == "organize":
             action = partial(organize, self.hit, self.root, self.flag.get(), device)
         elif self.mode == "chat":
-            action = partial(ai.chat, question, self.history, device)
+            action = partial(ai.chat, question, self.history, device, self.chat_cache)
         else:
             action = partial(ai.document, self.hit, self.mode, self.flag.get(), device)
         self.start(action)
@@ -308,12 +314,16 @@ class Panel:
 
         try:
             items = folders.load(self.root)
-            choices = [c.path for c in result.choices]
+            choices = [c.path for c in result.choices] if result else []
             paths = [
                 p
                 for p in dict.fromkeys(choices + folders.ordered(items))
                 if p in items and folders.inspect(self.root, p) == "exists"
             ]
+            if result is None:
+                paths = ["."]
+            elif self.hit.path.parent == self.root:
+                paths.append(".")
             if not paths:
                 raise ValueError("Hãy tạo thư mục đích trước.")
         except Exception as exc:
@@ -322,13 +332,13 @@ class Panel:
         w = self.dialog("Sắp xếp tài liệu")
         label(w, "Tệp hiện tại", color=MUTED).pack(anchor="w")
         label(w, str(self.hit.path), wraplength=540).pack(anchor="w", pady=(2, 14))
-        label(w, "Thư mục đích trong thư viện", bold=True).pack(anchor="w")
+        label(w, "Thư mục đích (dấu . để đổi tên tại gốc)", bold=True).pack(anchor="w")
         folder = ttk.Combobox(w, values=paths, state="readonly", font=(FONT, 11))
         folder.current(0)
         folder.pack(fill="x", pady=(6, 14))
         label(w, "Tên tệp mới", bold=True).pack(anchor="w")
         name = ttk.Entry(w, font=(FONT, 11))
-        name.insert(0, result.filename)
+        name.insert(0, result.filename if result else self.hit.path.name)
         name.pack(fill="x", pady=(6, 12))
         label(w, "Giữ nguyên đuôi tệp. SmartFile sẽ hỏi lại trước khi chuyển.", color=MUTED).pack(
             anchor="w"
@@ -378,7 +388,7 @@ class Panel:
         except Exception as exc:
             messagebox.showerror("Lịch sử", str(exc), parent=self.win)
             return
-        plan = moves.reverse(self.root, rows)
+        plans = list(moves.reversible(self.root, rows))
         w = self.dialog("Lịch sử di chuyển")
         from tkinter.scrolledtext import ScrolledText
 
@@ -394,7 +404,14 @@ class Panel:
                 "end", f"{row['created']} UTC   ·   {status}\n{row['old']}\n→ {row['new']}\n\n"
             )
         text.configure(state="disabled")
-        self.actions(w, "Hoàn tác lần gần nhất", (lambda: self.confirm(w, plan)) if plan else None)
+        if plans:
+            label(w, "Chọn thao tác độc lập để hoàn tác", bold=True).pack(anchor="w", pady=5)
+            choices = ttk.Combobox(w, state="readonly", values=[
+                f"#{p.undo_id}   {p.old} → {p.new}" for p in plans])
+            choices.pack(fill="x")
+            choices.current(0)
+        self.actions(w, "Hoàn tác mục đã chọn",
+                     (lambda: self.confirm(w, plans[choices.current()])) if plans else None)
 
     def confirm(self, w, plan):
         from .. import moves
@@ -438,7 +455,8 @@ class Panel:
             grid.columnconfigure(i % 2, weight=1, uniform="tags")
             tk.Checkbutton(
                 grid,
-                text=f"{i + 1}. {item.name[:18]}",
+                text=f"{i + 1}. " + (item.name[:17] + "…" if len(item.name) > 18 else item.name),
+                fg=INK,
                 variable=var,
                 bg=BG,
                 anchor="w",
@@ -467,6 +485,8 @@ class Panel:
         if self.running:
             self.status.configure(text="Vui lòng chờ xử lý xong trước khi đóng.")
             return
+        self.chat_cache.clear()
+        self.progress.stop()
         self.win.destroy()
         if self.saved:
             self.app.refresh()
