@@ -27,10 +27,11 @@ def _records(report: ScanReport) -> Iterator[tuple[FileInfo, Content]]:
         yield item, content
 
 
-def index(folder: Path, *, preview: bool = False, activate: bool = True) -> ScanReport:
+def index(folder: Path, *, preview: bool = False, activate: bool = True,
+          expected_version=None) -> ScanReport:
     report = scan(folder)
     if not preview:
-        repository.save(report, _records(report), activate=activate)
+        repository.save(report, _records(report), activate=activate, expected_version=expected_version)
     return report
 
 
