@@ -123,7 +123,8 @@ class Editor:
         try:
             if folders.inspect(self.root, rel) != "exists":
                 return self.error("Không thể thêm đường dẫn này.")
-            self.fill(rel, self.items.get(rel, ""))
+            key = next((p for p in self.items if p.casefold() == rel.casefold()), rel)
+            self.fill(key, self.items.get(key, ""))
         except Exception as exc:
             self.error(exc)
 

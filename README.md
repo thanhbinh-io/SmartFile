@@ -2,7 +2,7 @@
 
 **SmartFile** là dự án quản lý tài liệu cá nhân chạy cục bộ trên máy tính, giúp bạn **lưu file theo cấu trúc tự chọn và tìm lại tài liệu kể cả khi chỉ nhớ một phần nội dung**.
 
-> **Phạm vi hiện tại:** Dự án hiện có chương trình Python dùng `watchdog` để theo dõi thay đổi tệp và thư mục trong workspace. Các chức năng phân loại tài liệu, tìm kiếm ngữ nghĩa và hỏi đáp có dẫn nguồn (RAG) đang trong giai đoạn thiết kế và thực nghiệm.
+> **Phạm vi hiện tại:** Dự án hiện có chương trình Python dùng `watchdog` để theo dõi thay đổi tệp và thư mục trong workspace. SmartFile hỗ trợ phân loại tài liệu, tìm kiếm ngữ nghĩa và hỏi đáp có dẫn nguồn (RAG) trên máy cục bộ.
 
 ## 1. Yêu cầu môi trường
 
@@ -75,9 +75,17 @@ Ba Notebook đã được khởi tạo sẵn trong `notebooks/` (kèm cấu hìn
 ---
 > **Lưu ý riêng tư:** Trước khi chia sẻ mã nguồn hoặc tài liệu dự án, hãy kiểm tra kỹ tên file trong nhật ký, ảnh chụp màn hình và đầu ra (output) của Notebook để tránh lộ thông tin cá nhân hoặc nội bộ.
 
-## SmartFile v0.9.1 · Hướng dẫn nhanh
+## SmartFile v0.9.2 · Hướng dẫn nhanh
 
 SmartFile giúp bạn tìm và đọc tài liệu trên Windows. Giao diện desktop và dòng lệnh dùng chung thư mục đang chọn, chỉ mục SQLite, nhãn và vector E5. Các thao tác tìm kiếm và hỏi đáp chạy tại máy.
+
+### Lưu ý khi nâng cấp từ v0.9.1
+
+Dừng watcher cũ trước khi cập nhật. Nếu đã quét bằng v0.9.1, giữ nguyên chỉ mục. Khi watcher đang khởi động mà có một lượt chọn thư viện khác, watcher cũ dừng. Khởi động lại watch cho thư viện muốn theo dõi.
+
+Khi chỉ đổi hoa/thường bên ngoài ứng dụng mà đích còn nhãn cũ, SmartFile giữ nhãn của tệp đã nhận diện. Các nhãn cũ ở đích được tách riêng. Chạy `python scripts/smartfile_cli.py tag missing` để xem. Mã bắt đầu bằng `/@missing/` là khóa khôi phục trong SQLite. Đối chiếu đúng tệp bằng search trước khi dùng `tag rebind`. Không cần tạo thư mục mang tên mã đó.
+
+Hệ thống có thể trích trực tiếp một câu chứa số lượng nếu câu khớp cấu trúc câu hỏi. Luôn đối chiếu câu trả lời với nguồn. Các quy tắc ngôn ngữ chưa bao quát hết cách diễn đạt, đơn vị và mâu thuẫn trong tài liệu.
 
 ### Sau khi cập nhật từ v0.9.0
 
@@ -288,4 +296,4 @@ Lặp `--ext` để chọn nhiều định dạng, lặp `--tag` để yêu cầ
 & $python -m unittest discover -s tests/unit -p "test_sprint*.py" -v
 ```
 
-Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.9.1](docs/reports/RELEASE_v0.9.1.md).
+Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.9.2](docs/reports/RELEASE_v0.9.2.md).

@@ -91,7 +91,13 @@ def sync(root: Path, names: set[str] | None) -> ScanReport:
     return report
 
 
-def _monitor(root, stop, notify, delay, retry, activate):
+def _warnings(report, notify):
+    for path, message in report.notices.items():
+        if "tag missing" in message:
+            notify(f"{path!r} · {message}")
+
+
+def _monitor(root, stop, notify, delay, retry, version):
     identity = root.stat()
     changes = Changes(root)
     if os.name == "nt":
@@ -106,8 +112,9 @@ def _monitor(root, stop, notify, delay, retry, activate):
     observer.start()
     try:
         # Lắng nghe trước khi quét để không bỏ sót thay đổi lúc khởi động.
-        report = service.index(root, activate=activate)
+        report = service.index(root, activate=version is not None, expected_version=version)
         notify(f"Đang theo dõi {root} | Tệp: {len(report.files)} | Lỗi: {len(report.errors)} | Lưu ý: {len(report.notices)}")
+        _warnings(report, notify)
         retry_at = monotonic() + retry if report.errors else None
         while not stop.is_set():
             pending = changes.ready.wait(0.5)
@@ -126,6 +133,7 @@ def _monitor(root, stop, notify, delay, retry, activate):
                 retry_at = None
             _check_root(root, identity)
             report = sync(root, names)
+            _warnings(report, notify)
             if report.errors and retry_at is None:
                 retry_at = monotonic() + retry
             label = "Quét lại" if names is None else f"Đồng bộ {len(names)} đường dẫn"
@@ -143,6 +151,7 @@ def watch_folder(folder: Path, *, stop=None, notify=None, delay=0.35,
         stop = Event()
     if notify is None:
         notify = lambda message: print(message, flush=True)
+    version = repository.selection_version()
     started = False
 
     def progress(message):
@@ -154,7 +163,7 @@ def watch_folder(folder: Path, *, stop=None, notify=None, delay=0.35,
         try:
             if checked_root(root) != root:
                 raise OSError("Đường dẫn gốc đã đổi.")
-            _monitor(root, stop, progress, delay, retry, not started)
+            _monitor(root, stop, progress, delay, retry, None if started else version)
         except (OSError, ValueError, sqlite3.OperationalError) as exc:
             notify(f"Tạm dừng đồng bộ, sẽ thử lại sau {reconnect:g} giây. {exc}")
             stop.wait(reconnect)

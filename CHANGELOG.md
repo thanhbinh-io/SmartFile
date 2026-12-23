@@ -1,5 +1,12 @@
 # SmartFile — Lịch sử thay đổi
 
+## [0.9.2] — Chờ QA vòng 3
+
+- Kiểm tra lượt chọn thư viện khi watcher bắt đầu, kể cả sau lỗi khởi động.
+- Tách nhãn cũ khi xung đột tên khác hoa/thường, bảo toàn các mục còn lại trong lần quét.
+- Nạp lại mô tả của thư mục khác hoa/thường. Cải thiện kiểm tra thời gian, số lượng, đơn vị và câu trích.
+- Thêm 11 bài kiểm thử tại tests/unit/test_sprint25.py.
+
 ## [0.9.1] — Đang kiểm thử
 
 - Kiểm tra thư viện đang chọn khi đồng bộ nền, lưu nhận diện cho lần đổi hoa/thường và cho phép hoàn tác từng mục độc lập.

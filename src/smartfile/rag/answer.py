@@ -64,15 +64,58 @@ def _assignments(question, sources):
     return found
 
 
+_TIME = re.compile(
+    r"\b(?:(?:sau|trước|trong|vào|lúc|khi)\s+(?:khi|buổi|cuộc|phiên|đợt|lễ|giờ|ngày|"
+    r"tháng|tuần|năm|sáng|chiều|tối|quý|thứ|hôm|dịp|lần)|"
+    r"(?:ngày|tháng|năm|tuần|quý|thứ)\s+\d+|(?:lúc|vào)\s+\d{1,2}(?:h|:\d{2}| giờ)|"
+    r"hôm (?:qua|nay)|ngày mai|\d{1,2}/\d{1,2}/\d{4})\b")
+_NUMBERS = "không một hai ba bốn năm sáu bảy tám chín mười trăm nghìn ngàn triệu tỷ"
+_NUMBER = (r"(?:\d+|(?:" + "|".join(_NUMBERS.split()) + r")"
+           r"(?: (?:mươi|lẻ|linh|mốt|tư|lăm|" + "|".join(_NUMBERS.split()) + r"))*)")
+
+
+def _count_quote(question, sources):
+    match = re.fullmatch(r"(.+?) (?:bao nhiêu|mấy) (.+)", _norm(question).rstrip(" ?."))
+    if not match or len(match[1].split()) < 2:
+        return None
+    prefix, unit = match[1] + " ", match[2]
+    if not unit.split()[0].isalpha():
+        return None
+    pattern = _NUMBER + r" (?:bản |chiếc |cái |tờ |quyển )?" + re.escape(unit)
+    candidates = []
+    for i, hit in enumerate(sources, 1):
+        for raw in re.split(r"(?<=[.!?])\s+|\n+", hit.excerpt):
+            quote = raw.strip()
+            value = _norm(quote)
+            if not value.startswith(prefix):
+                continue
+            if (not value.endswith(".") or len(value) > 400 or re.search(r"[\[\]<>?]", quote)
+                    or not re.fullmatch(pattern, value[len(prefix):-1])
+                    or not _relevant(question, quote)):
+                return None
+            candidates.append((i, quote))
+    if len(candidates) > 1:
+        return "Chưa đủ căn cứ", "Có nhiều câu phù hợp. Hãy đối chiếu các nguồn.", (), False
+    if len(candidates) == 1:
+        i, quote = candidates[0]
+        return "SmartFile trích số lượng từ nguồn", f"{quote} [S{i}]", (i,), True
+    return None
+
+
 def _relevant(question, text):
     # Chỉ là kiểm tra giao từ, không coi điểm tương đồng là xác suất đúng.
     ignore = _words("là gì ai nào như thế sao bao nhiêu của do các một đã sẽ đang trong "
                     "và có về thì cho biết được hay tại theo từ những vào này hãy")
     terms = _words(question) - ignore
     seen = _words(text)
+    if "khi nào" in _norm(question):
+        if not _TIME.search(_norm(text)):
+            return False
+    if _norm(text).endswith("?"):
+        return False
     # Một câu trùng chủ đề nhưng thiếu số lượng chưa trả lời được câu hỏi định lượng.
     if re.search(r"\b(bao nhiêu|mấy)\b", _norm(question)):
-        quantities = _words("một hai ba bốn năm sáu bảy tám chín mười trăm nghìn triệu tỷ")
+        quantities = _words(_NUMBERS + " mốt tư lăm")
         def counts(value):
             return Counter(w for w in re.findall(r"[^\W_]+", _norm(value))
                            if w.isdigit() or w in quantities)
@@ -80,10 +123,11 @@ def _relevant(question, text):
         if not extra:
             return False
         # Đối chiếu đơn vị, tránh lấy số tuần hoặc ngày thay số buổi.
-        unit = re.search(r"\b(?:bao nhiêu|mấy)\s+(\w+)", _norm(question))
-        if unit and unit[1] not in {"trong", "vào", "tại", "ở", "cho", "về", "là"}:
-            if not any(re.search(r"\b" + re.escape(n) + r"\s+" + re.escape(unit[1]) + r"\b",
-                                 _norm(text)) for n in extra):
+        unit = re.search(r"\b(?:bao nhiêu|mấy)\s+(.+)", _norm(question).rstrip(" ?."))
+        if unit and unit[1].split()[0] not in {"trong", "vào", "tại", "ở", "cho", "về", "là"}:
+            noun = re.split(r" (?:trong|vào|tại|ở|cho|về|của|được|đã) ", unit[1])[0]
+            pattern = r"\b(" + _NUMBER + r") (?:bản |chiếc |cái |tờ |quyển )?" + re.escape(noun) + r"\b"
+            if not any(extra.keys() & _words(m[1]) for m in re.finditer(pattern, _norm(text))):
                 return False
     return (bool(terms) and len(terms & seen) * 2 >= len(terms)
             and all(t in seen for t in terms if t.isdigit()))
@@ -157,8 +201,7 @@ def _direct_quote(question, sources):
             tail = value[len(prefix):].rstrip(".")
             if not tail or re.search(r"\b(?:không|chưa|gì|khi nào)\b", tail):
                 return None
-            if match[2] == "khi nào" and not re.match(
-                    r"(sau|trước|trong|lúc|vào|ngày|tháng|năm|khi)\s+\S", tail):
+            if match[2] == "khi nào" and not _TIME.match(tail):
                 return None
             candidates.append((i, quote))
     if len(candidates) == 1:
@@ -168,6 +211,9 @@ def _direct_quote(question, sources):
 
 
 def _select(question, sources, draft):
+    count = _count_quote(question, sources)
+    if count:
+        return count
     verified = _verified(draft, question, sources)
     if verified:
         return (*verified, True)

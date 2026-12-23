@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 import sqlite3
+from uuid import uuid4
 
 from .filters import Filters
 from .paths import checked_file, checked_root, search_key, state_dir
@@ -11,6 +12,9 @@ from .reader import Content
 from .scanner import FileInfo, ScanReport
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS selection_epoch (
+    singleton INTEGER PRIMARY KEY CHECK(singleton=1), version INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS roots (
     id INTEGER PRIMARY KEY,
     path TEXT NOT NULL UNIQUE,
@@ -56,6 +60,16 @@ def connect(*, create=False):
         db.close()
 
 
+def _epoch(db):
+    row = db.execute("SELECT version FROM selection_epoch WHERE singleton=1").fetchone()
+    return row[0] if row else 0
+
+
+def selection_version():
+    with connect(create=True) as db:
+        return _epoch(db)
+
+
 def _identity(root, item):
     try:
         st = checked_file(root, item.relative).stat()
@@ -68,7 +82,7 @@ def _identity(root, item):
     return f"{st.st_dev}/{st.st_ino}/{getattr(st, 'st_birthtime_ns', 0)}"
 
 
-def _case_change(db, rid, root, item, sig, current, labels):
+def _case_change(db, rid, root, item, sig, current, labels, notices):
     """Chỉ giữ ID khi xác định được đúng tệp và không có xung đột."""
     new = item.relative
     rows = db.execute("""SELECT f.id,f.relative_path,i.signature,f.size_bytes,f.modified_ns
@@ -93,7 +107,14 @@ def _case_change(db, rid, root, item, sig, current, labels):
     if labels:
         if db.execute("""SELECT 1 FROM labels.file_tags JOIN labels.tags ON tag_id=tags.id
                          WHERE root=? AND relative_path=?""", (str(root), new)).fetchone():
-            raise ValueError("Đích đổi tên còn nhãn cũ. Hãy kiểm tra nhãn trước khi quét.")
+            # Khóa bắt đầu bằng / không thể khớp relative_path của tệp thật.
+            # Giữ nhãn để người dùng tự phục hồi bằng tag missing và tag rebind.
+            key = f"/@missing/{uuid4().hex}/{new}"
+            db.execute("""UPDATE labels.file_tags SET relative_path=? WHERE relative_path=?
+                          AND tag_id IN (SELECT id FROM labels.tags WHERE root=?)""",
+                       (key, new, str(root)))
+            message = "Đã tách nhãn cũ tại đích. Xem tag missing trước khi dùng tag rebind."
+            notices[new] = (notices.get(new, "") + " " + message).strip()
         db.execute("""UPDATE labels.file_tags SET relative_path=? WHERE relative_path=?
                       AND tag_id IN (SELECT id FROM labels.tags WHERE root=?)""",
                    (new, old, str(root)))
@@ -102,7 +123,7 @@ def _case_change(db, rid, root, item, sig, current, labels):
 
 
 def save(report: ScanReport, records: Iterable[tuple[FileInfo, Content]],
-         *, activate: bool = True, touched: set[str] | None = None) -> None:
+         *, activate: bool = True, expected_version=None, touched: set[str] | None = None) -> None:
     """Quét toàn bộ nếu touched là None, ngược lại chỉ đối chiếu các đường dẫn đã nhận."""
     root = str(report.root)
     with connect(create=touched is None) as db:
@@ -116,6 +137,10 @@ def save(report: ScanReport, records: Iterable[tuple[FileInfo, Content]],
             signature TEXT NOT NULL)""")
         db.execute("CREATE INDEX IF NOT EXISTS file_key ON files(root_id,path_key)")
         if touched is None and activate:
+            if expected_version is not None and _epoch(db) != expected_version:
+                raise RuntimeError("Đã có lượt chọn thư viện khác. Dừng watch cũ.")
+            db.execute("""INSERT INTO selection_epoch VALUES(1,1)
+                          ON CONFLICT(singleton) DO UPDATE SET version=version+1""")
             db.execute("UPDATE roots SET active=0 WHERE active=1")
             db.execute("""INSERT INTO roots(path,active) VALUES(?,1)
                           ON CONFLICT(path) DO UPDATE SET active=1""", (root,))
@@ -139,7 +164,7 @@ def save(report: ScanReport, records: Iterable[tuple[FileInfo, Content]],
                 report.skipped += 1
                 continue
             if touched is not None or item.relative not in previous:
-                old = _case_change(db, rid, report.root, item, sig, current, labels)
+                old = _case_change(db, rid, report.root, item, sig, current, labels, report.notices)
                 if old is not None:
                     previous.discard(old)
             previous.discard(item.relative)

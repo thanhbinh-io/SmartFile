@@ -275,7 +275,7 @@ class Desktop:
         link("scan", "Quét lại", "sync", self.rescan)
         link("vectors", "Cập nhật vector", "file", self.vectors)
         link("prefs", "Cài đặt", "settings", self.preferences)
-        label(side, "SmartFile    /    0.9.1", 9, "#97aacf").pack(side="bottom", pady=12)
+        label(side, "SmartFile    /    0.9.2", 9, "#97aacf").pack(side="bottom", pady=12)
         main = tk.Frame(w, bg=BG, padx=22, pady=14)
         main.pack(fill="both", expand=True)
         header = tk.Frame(main, bg=BG)

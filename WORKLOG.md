@@ -113,3 +113,7 @@ Gộp bảng tổng quan, yêu thích, lịch sử, tìm nhanh, cài đặt và 
 ## 20/12/2026 — SmartFile v0.9.1, chuẩn bị QA vòng 2
 
 Bổ sung 24 bài kiểm thử và cập nhật lớp lưu trữ, xử lý tài liệu, hỏi đáp và giao diện. Giữ nguyên CSV thực nghiệm cũ. Xem [phạm vi và các ca còn phải kiểm tra](docs/reports/RELEASE_v0.9.1.md).
+
+## 21/12/2026 — Chuẩn bị SmartFile v0.9.2
+
+Đã bổ sung 11 bài kiểm thử sau QA vòng 2. Đối chiếu lại watcher, khôi phục nhãn, mô tả thư mục và trích câu trả lời. Cần chạy lại trên Windows và CUDA trước khi quyết định phát hành.
