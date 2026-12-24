@@ -81,6 +81,7 @@ Bên cạnh mục tiêu sản phẩm, SmartFile là dự án học cách **đán
 
 ## 7. Trạng thái hiện tại & Tài liệu liên quan
 
+- **Trạng thái v1.0.0** — Ứng dụng Windows có cấu hình Core và AI. Người dùng chọn thư mục trọng số Qwen và E5 riêng.
 - **Trạng thái v0.9.2** — Đang kiểm thử hồi quy sau QA vòng 2. Nhãn cũ được giữ riêng khi có xung đột lúc đồng bộ đổi hoa/thường. [Kiểm tra trước bản ứng viên](docs/reports/RELEASE_v0.9.2.md).
 - **Trạng thái v0.9.1** — Bản thử nghiệm sau QA vòng 1. Đã bổ sung kiểm thử hồi quy cho đồng bộ, nhận diện tệp, hoàn tác và RAG. Cần kiểm tra lại trên Windows trước v1.0.0. [Kế hoạch kiểm tra](docs/reports/RELEASE_v0.9.1.md).
 - **Trạng thái v0.9.0** — Thư viện có bảng tổng quan, đánh dấu yêu thích và lịch sử theo từng thư mục gốc. Giao diện lưu thiết bị AI và tùy chọn riêng tư trên máy. Người dùng có thể ngừng ghi hoặc xóa lịch sử mà vẫn giữ các đánh dấu. [Báo cáo](docs/reports/RELEASE_v0.9.0.md).

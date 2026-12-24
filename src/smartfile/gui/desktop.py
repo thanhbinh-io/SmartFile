@@ -1,6 +1,7 @@
 """Bảng điều khiển, điều hướng và tùy chọn Tk cho SmartFile."""
 
 from datetime import datetime
+from ..release import VERSION, model_root, select_models
 from pathlib import Path
 from queue import Queue, Empty
 from threading import Thread
@@ -275,7 +276,7 @@ class Desktop:
         link("scan", "Quét lại", "sync", self.rescan)
         link("vectors", "Cập nhật vector", "file", self.vectors)
         link("prefs", "Cài đặt", "settings", self.preferences)
-        label(side, "SmartFile    /    0.9.2", 9, "#97aacf").pack(side="bottom", pady=12)
+        label(side, f"SmartFile   {VERSION}", 9, "#97aacf").pack(side="bottom", pady=12)
         main = tk.Frame(w, bg=BG, padx=22, pady=14)
         main.pack(fill="both", expand=True)
         header = tk.Frame(main, bg=BG)
@@ -715,8 +716,50 @@ class Desktop:
         button(pop, "Tìm lại", replay).pack(side="right")
         button(pop, "Đóng", pop.destroy, BG, INK).pack(side="right", padx=6)
 
+    def about(self, parent):
+        from tkinter import filedialog
+        from importlib.util import find_spec
+        import sys
+        from ..llm import local
+        from ..embeddings import e5
+        pop = tk.Toplevel(parent, bg=WHITE, padx=22, pady=20)
+        pop.transient(parent)
+        pop.title("Giới thiệu SmartFile")
+        pop.grab_set()
+        def close():
+            pop.destroy()
+            parent.grab_set()
+        pop.protocol("WM_DELETE_WINDOW", close)
+        pop.bind("<Escape>", lambda event: close())
+        label(pop, f"SmartFile   {VERSION}", 16, ACCENT, True).pack(anchor="w")
+        label(pop, "Quản lý và tìm kiếm tài liệu trên máy", 10, MUTED).pack(anchor="w", pady=6)
+        ai = all(find_spec(n) is not None for n in ("torch","transformers","huggingface_hub"))
+        label(pop, "Thư viện AI có sẵn" if ai else "Bản cơ bản · Chưa có thư viện AI").pack(anchor="w")
+        root = model_root()
+        label(pop, str(root), 10, MUTED, wraplength=430, justify="left").pack(anchor="w", pady=6)
+        try:
+            q = bool(local.cached())
+            base = root / ("models--" + e5.MODEL_ID.replace("/", "--")) / "snapshots" / e5.REVISION
+            e = all((base / f).is_file() for f in e5.MODEL_FILES)
+            for name, ready in (("Qwen", q), ("E5", e)):
+                label(pop, name + (" · Đã tìm thấy tệp" if ready else " · Chưa đủ tệp")).pack(anchor="w")
+        except (OSError, ValueError, UnicodeError):
+            label(pop, "Không đọc được thư mục mô hình.").pack(anchor="w")
+        def choose():
+            folder = filedialog.askdirectory(parent=pop, mustexist=True, title="Chọn thư mục models")
+            if folder:
+                try:
+                    select_models(folder)
+                except (OSError, ValueError) as exc:
+                    return messagebox.showerror("Mô hình", str(exc), parent=pop)
+                messagebox.showinfo("Đã lưu", "Mở lại SmartFile để dùng đường dẫn mới.", parent=pop)
+        if getattr(sys, "frozen", False) and ai:
+            button(pop, "Chọn thư mục mô hình", choose).pack(anchor="w", pady=10)
+        button(pop, "Đóng", close, BG, INK).pack(anchor="e", pady=6)
+
     def preferences(self):
         pop = self.dialog("Cài đặt")
+        button(pop, "Giới thiệu và mô hình", lambda: self.about(pop), BG, INK).pack(fill="x")
         mode = tk.StringVar(pop, "Tối" if self.prefs.dark else "Sáng")
         device = tk.StringVar(pop, self.prefs.device)
         remember = tk.BooleanVar(pop, self.prefs.remember)

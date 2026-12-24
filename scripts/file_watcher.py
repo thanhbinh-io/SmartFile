@@ -57,6 +57,11 @@ class ActivityHandler(FileSystemEventHandler):
 # 5. Khởi chạy chương trình
 def main():
     import argparse
+    import sys
+    # Trên Windows, stdout chuyển hướng có thể dùng CP1252.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     argparse.ArgumentParser(description="Ghi nhật ký thay đổi trong dự án SmartFile.").parse_args()
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     # 3. Cấu hình ghi nhật ký

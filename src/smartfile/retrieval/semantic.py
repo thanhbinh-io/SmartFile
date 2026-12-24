@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from math import fsum, isfinite, sqrt
 from pathlib import Path
+from ..release import model_root
 import re
 import unicodedata
 
@@ -32,7 +33,7 @@ def _terms(text):
 
 
 def _query_vector(query, device):
-    cache = Path(__file__).resolve().parents[3] / "models"
+    cache = model_root()
     try:
         encoder = e5.E5Encoder(e5.model_directory(cache, download=False), device)
         values = encoder.encode_query(query).tolist()

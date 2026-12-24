@@ -570,6 +570,10 @@ class App(Desktop):
 
 
 def main():
+    from ..release import ICON
+    import sys
     win = tk.Tk()
+    if sys.platform == "win32" and ICON.is_file():
+        win.iconbitmap(default=str(ICON))
     App(win)
     win.mainloop()

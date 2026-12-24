@@ -197,7 +197,7 @@ class Panel:
         if self.mode in self.questions:
             self.questions[self.mode] = self.entry.get()
         if key != "chat":
-            self.chat_cache.clear()
+            ai.release_chat(self.chat_cache)
         self.mode = key
         title, action, hint = MODES[key]
         for k, b in self.nav.items():
@@ -485,7 +485,7 @@ class Panel:
         if self.running:
             self.status.configure(text="Vui lòng chờ xử lý xong trước khi đóng.")
             return
-        self.chat_cache.clear()
+        ai.release_chat(self.chat_cache)
         self.progress.stop()
         self.win.destroy()
         if self.saved:

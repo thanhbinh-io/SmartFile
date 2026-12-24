@@ -1,5 +1,15 @@
 # SmartFile — Lịch sử thay đổi
 
+## [1.0.0] — 24/12/2026
+
+- Đóng gói SmartFile AI cho Windows và bổ sung dữ liệu kernels cần thiết khi nạp Qwen.
+- Tách thư mục trọng số khỏi bộ cài. Xem [hướng dẫn](docs/reports/RELEASE_v1.0.0.md).
+
+## [1.0.0-rc.1] — Bản ứng viên
+
+- Hạn chế nhầm tháng trong tên thư mục với thời điểm gửi báo cáo. Yêu cầu PyTorch nhả cache CUDA không dùng sau khi giải phóng mô hình chat.
+- Thêm phiên bản tập trung, biểu tượng, mục Giới thiệu, cấu hình thư mục mô hình và hướng dẫn dựng ứng dụng bằng PyInstaller và Inno Setup 6.
+
 ## [0.9.2] — Chờ QA vòng 3
 
 - Kiểm tra lượt chọn thư viện khi watcher bắt đầu, kể cả sau lỗi khởi động.
