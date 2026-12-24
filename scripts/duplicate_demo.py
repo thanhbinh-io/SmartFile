@@ -19,6 +19,10 @@ def create():
 if __name__=="__main__":
     import argparse
     import sys
+    # Trên Windows, stdout chuyển hướng có thể dùng CP1252.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--activate", action="store_true", help="Quét và chọn thư viện mẫu")
     args = parser.parse_args()

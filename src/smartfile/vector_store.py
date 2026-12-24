@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
+from .release import model_root
 import struct
 
 from . import repository
@@ -93,7 +94,7 @@ def _pack(values):
 
 
 def _load(device):
-    directory = e5.model_directory(Path(__file__).resolve().parents[2] / "models")
+    directory = e5.model_directory(model_root())
     return e5.E5Encoder(directory, device)
 
 

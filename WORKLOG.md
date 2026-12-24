@@ -117,3 +117,11 @@ Bổ sung 24 bài kiểm thử và cập nhật lớp lưu trữ, xử lý tài 
 ## 21/12/2026 — Chuẩn bị SmartFile v0.9.2
 
 Đã bổ sung 11 bài kiểm thử sau QA vòng 2. Đối chiếu lại watcher, khôi phục nhãn, mô tả thư mục và trích câu trả lời. Cần chạy lại trên Windows và CUDA trước khi quyết định phát hành.
+
+## 23/12/2026 — SmartFile v1.0.0-rc.1
+
+Xử lý phản hồi QA vòng 3. Bổ sung kiểm thử câu hỏi thời gian, bộ nhớ đệm, cấu hình mô hình, biểu tượng và quy trình dựng ứng dụng Windows. Còn kiểm thử thực tế trên Windows.
+
+## 24/12/2026 — SmartFile v1.0.0
+
+RC1 đã chạy Qwen trên CUDA và mở từ thư mục cài đặt. Giữ bản vá kernels trong quy trình đóng gói. Chuyển sang 1.0.0, bỏ qua QA Round 4.

@@ -64,7 +64,7 @@ Ba Notebook đã được khởi tạo sẵn trong `notebooks/` (kèm cấu hìn
 | 3 | [03_Context_Window_Hallucination.ipynb](./notebooks/03_Context_Window_Hallucination.ipynb) | Ảnh hưởng của ngữ cảnh, độ chính xác và khả năng thừa nhận thiếu dữ kiện |
 
 - **Mô hình tham chiếu:** `Qwen/Qwen2.5-0.5B-Instruct`
-- **Trạng thái:** `requirements.txt` hiện mới chỉ chứa thư viện cho `watchdog`. Các Notebook chưa có kết quả thực nghiệm được xác nhận.
+Các notebook đã có kết quả thực nghiệm. Xem hướng dẫn cài đặt bên dưới.
 
 ## 4. Tài liệu liên quan
 
@@ -75,9 +75,13 @@ Ba Notebook đã được khởi tạo sẵn trong `notebooks/` (kèm cấu hìn
 ---
 > **Lưu ý riêng tư:** Trước khi chia sẻ mã nguồn hoặc tài liệu dự án, hãy kiểm tra kỹ tên file trong nhật ký, ảnh chụp màn hình và đầu ra (output) của Notebook để tránh lộ thông tin cá nhân hoặc nội bộ.
 
-## SmartFile v0.9.2 · Hướng dẫn nhanh
+## SmartFile v1.0.0 · Hướng dẫn nhanh
 
 SmartFile giúp bạn tìm và đọc tài liệu trên Windows. Giao diện desktop và dòng lệnh dùng chung thư mục đang chọn, chỉ mục SQLite, nhãn và vector E5. Các thao tác tìm kiếm và hỏi đáp chạy tại máy.
+
+### Bản Windows
+
+Bản Core hỗ trợ quản lý tệp, tìm từ khóa, đọc PDF/DOCX và các chức năng theo quy tắc. Bản AI cần thư viện AI khi đóng gói. Trọng số Qwen và E5 lưu riêng. Trên bản AI đã đóng gói, vào Cài đặt → Giới thiệu và mô hình → Chọn thư mục mô hình, chọn thư mục models có sẵn rồi mở lại. Bản chạy từ mã dùng models trong dự án. [Cài đặt và cấu hình AI](docs/reports/RELEASE_v1.0.0.md).
 
 ### Lưu ý khi nâng cấp từ v0.9.1
 
@@ -296,4 +300,4 @@ Lặp `--ext` để chọn nhiều định dạng, lặp `--tag` để yêu cầ
 & $python -m unittest discover -s tests/unit -p "test_sprint*.py" -v
 ```
 
-Xem [lịch sử thay đổi](CHANGELOG.md) và [báo cáo kiểm thử v0.9.2](docs/reports/RELEASE_v0.9.2.md).
+Xem [lịch sử thay đổi](CHANGELOG.md) và [ghi chú phát hành v1.0.0](docs/reports/RELEASE_v1.0.0.md).

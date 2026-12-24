@@ -206,11 +206,14 @@ class RoundOne(TestCase):
             target = demo / "scripts" / script
             target.parent.mkdir()
             target.write_bytes(path.read_bytes())
-            env = dict(os.environ, TMP=str(demo), TEMP=str(demo), TMPDIR=str(demo))
+            env = dict(os.environ, TMP=str(demo), TEMP=str(demo), TMPDIR=str(demo),
+                       PYTHONIOENCODING="cp1252:strict", PYTHONUTF8="0")
             cmd = subprocess.run([sys.executable, "-B", str(target), "--help"], cwd=demo,
                                  env=env, capture_output=True, timeout=8)
             self.assertEqual(cmd.returncode, 0, cmd.stderr)
-            self.assertIn(b"--help", cmd.stdout)
+            help_text = cmd.stdout.decode("utf-8")
+            self.assertIn("--help", help_text)
+            self.assertIn("Tạo thư viện" if script == "duplicate_demo.py" else "Ghi nhật ký", help_text)
             self.assertEqual(list(demo.iterdir()), [target.parent])
 
     def test_rounded_percentages(self):

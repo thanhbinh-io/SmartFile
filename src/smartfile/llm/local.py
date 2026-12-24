@@ -1,12 +1,13 @@
 """Nạp Qwen từ cache của Notebook 01. Không truy cập chỉ mục hay ghi hội thoại."""
 from dataclasses import dataclass
 from pathlib import Path
+from ..release import model_root
 from time import perf_counter
 import re
 
 MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
 REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
-CACHE = Path(__file__).resolve().parents[3] / "models"
+CACHE = model_root()
 WEIGHTS = "model.safetensors"
 WEIGHT_BYTES = 988_097_824
 REQUIRED = ("config.json", "tokenizer_config.json", "tokenizer.json", WEIGHTS)

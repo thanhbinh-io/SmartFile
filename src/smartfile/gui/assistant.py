@@ -15,13 +15,28 @@ class Output:
     history: tuple = ()
 
 
+def release_chat(cache):
+    used_cuda = any(str(getattr(model, "device", "")).startswith("cuda")
+                    for model in cache.values())
+    cache.clear()
+    if used_cuda:
+        import gc
+        gc.collect()
+        try:
+            import torch
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except (ImportError, RuntimeError, OSError):
+            pass
+
+
 def chat(question, history=(), device="auto", cache=None):
     question = question.strip()
     local.validate(question, 128)
     llm = cache.get(device) if cache is not None else None
     if llm is None:
         if cache is not None:
-            cache.clear()
+            release_chat(cache)
         llm = local.LocalLLM(device=device)
         if cache is not None:
             cache[device] = llm

@@ -102,6 +102,18 @@ def _count_quote(question, sources):
     return None
 
 
+def _has_time(text):
+    # Một mốc thời gian trong tên thư mục không xác nhận thời điểm hành động.
+    value = _norm(text)
+    for match in _TIME.finditer(value):
+        before = re.split(r"[,;.!?]", value[:match.start()])[-1]
+        if re.search(r"\b(?:thư mục|tệp|tập tin|file|folder|đường dẫn|có tên|đặt tên|tên là)\b",
+                     before):
+            continue
+        return True
+    return False
+
+
 def _relevant(question, text):
     # Chỉ là kiểm tra giao từ, không coi điểm tương đồng là xác suất đúng.
     ignore = _words("là gì ai nào như thế sao bao nhiêu của do các một đã sẽ đang trong "
@@ -109,7 +121,7 @@ def _relevant(question, text):
     terms = _words(question) - ignore
     seen = _words(text)
     if "khi nào" in _norm(question):
-        if not _TIME.search(_norm(text)):
+        if not _has_time(text):
             return False
     if _norm(text).endswith("?"):
         return False
@@ -201,7 +213,7 @@ def _direct_quote(question, sources):
             tail = value[len(prefix):].rstrip(".")
             if not tail or re.search(r"\b(?:không|chưa|gì|khi nào)\b", tail):
                 return None
-            if match[2] == "khi nào" and not _TIME.match(tail):
+            if match[2] == "khi nào" and not (_TIME.match(tail) and _has_time(quote)):
                 return None
             candidates.append((i, quote))
     if len(candidates) == 1:
